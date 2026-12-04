@@ -119,7 +119,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .nav-sub a[aria-current="page"] { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
 .sidebar .profile { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
 .content { width: 100%; max-width: 760px; margin: 0 auto; padding: 40px 32px 96px; outline: none; }
-.content.content-today { max-width: 1120px; padding: 32px 40px 72px; }
+.content.content-today { max-width: 1120px; padding: 24px 40px 72px; }
 
 /* Shell: narrow (phones and small tablets) */
 .shell.narrow { min-height: 100dvh; }
@@ -206,28 +206,31 @@ button.row-title:focus-visible::after { outline: 2px solid var(--accent); outlin
 .day-heading { font-family: var(--serif); font-weight: 500; font-size: 19px; margin-bottom: 4px; }
 
 /* Today: greeting, week, day panel, previews, coming up. */
-.today { display: grid; gap: 20px; }
+.today { display: grid; gap: 18px; }
 .today .day-panel, .today .preview { margin-top: 0; }
-.today-head { display: grid; gap: 2px; }
-.greeting { font-family: var(--serif); font-weight: 600; font-size: clamp(30px, 1.6vw + 18px, 42px); line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; }
-.today-date { color: var(--ink-2); font-size: 18px; }
+/* Greeting and week share one block: the week's range and arrows sit beside the greeting. */
+.today-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head bar" "days days"; align-items: end; gap: 12px 16px; }
+.today-top .week { display: contents; }
+.today-head { grid-area: head; display: grid; gap: 0; min-width: 0; }
+.greeting { font-family: var(--serif); font-weight: 600; font-size: clamp(26px, 1vw + 18px, 34px); line-height: 1.1; letter-spacing: -.02em; overflow-wrap: break-word; }
+.today-date { color: var(--ink-2); font-size: 15px; }
 .panel-title, .preview-title { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
 
 /* Week selector */
-.week-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.week-bar { grid-area: bar; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .week-range { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .week-controls { display: flex; align-items: center; gap: 2px; margin-right: -8px; }
 .week-today { margin-right: 6px; min-height: var(--target); padding: 0 10px; }
-.week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
-.week-day-button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 66px; padding: 6px 2px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); line-height: 1.2; transition: background-color .15s, border-color .15s, color .15s; }
+.week-days { grid-area: days; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.week-day-button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 52px; padding: 4px 2px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); line-height: 1.2; transition: background-color .15s, border-color .15s, color .15s; }
 .week-day-button:hover:not([aria-pressed="true"]) { border-color: var(--ink-2); }
-.week-name { font-size: 15px; color: var(--ink-2); }
-.week-number { font-size: 23px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.week-name { font-size: 13px; color: var(--ink-2); }
+.week-number { font-size: 19px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .week-day-button.is-today:not([aria-pressed="true"]) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .week-day-button.is-today .week-name { font-weight: 600; color: var(--ink); }
 .week-day-button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .week-day-button[aria-pressed="true"] .week-name { color: #fff; font-weight: 600; }
-.today-dot { position: absolute; bottom: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--peach); }
+.today-dot { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--peach); }
 
 /* Day panel. The illustration has its own column, so long titles wrap before reaching it. */
 .day-panel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 40%, 440px); column-gap: 16px; min-height: 300px; padding: 24px 28px; background: var(--sky); border: 1px solid var(--sky-line); border-radius: var(--radius-lg); overflow: hidden; }
@@ -328,17 +331,21 @@ button.row-title:focus-visible::after { outline: 2px solid var(--accent); outlin
   .day-body .panel-title { display: flex; align-items: center; min-height: 128px; padding-right: 210px; margin: -10px 0 0; }
 }
 @media (max-width: 959px) {
-  .content.content-today { padding: 20px max(16px, env(safe-area-inset-right)) calc(var(--tabbar) + var(--safe-bottom) + 96px) max(16px, env(safe-area-inset-left)); }
+  .content.content-today { padding: 14px max(16px, env(safe-area-inset-right)) calc(var(--tabbar) + var(--safe-bottom) + 96px) max(16px, env(safe-area-inset-left)); }
 }
 @media (max-width: 720px) {
-  .today { gap: 16px; }
+  .today { gap: 14px; }
+  .today-top { row-gap: 10px; column-gap: 8px; }
+  .greeting { font-size: 24px; }
+  /* The range stays announced but is hidden on phones; the panel title names a chosen day. */
+  .week-range { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .today-previews { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .today-date { font-size: 16px; }
+  .today-date { font-size: 14px; }
   .week-days { gap: 4px; }
-  .week-day-button { min-height: 58px; border-radius: 8px; }
-  .week-name { font-size: 12px; }
-  .week-number { font-size: 19px; }
-  .today-dot { bottom: 4px; width: 5px; height: 5px; }
+  .week-day-button { min-height: 46px; padding: 2px 0; border-radius: 8px; }
+  .week-name { font-size: 11px; }
+  .week-number { font-size: 17px; }
+  .today-dot { top: 4px; right: 4px; width: 5px; height: 5px; }
   /* A small illustration beside the title keeps the activities near the top. */
   .day-panel { padding: 14px 14px 6px; }
   .day-art { top: 4px; right: 4px; width: 132px; }

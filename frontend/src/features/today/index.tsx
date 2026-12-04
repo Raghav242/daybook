@@ -37,6 +37,7 @@ export default function TodayView({ data, settings, user, revision = 0, onAdd, .
   const mealOn = on('meals') || on('groceries');
 
   return <div className="today">
+    <div className="today-top">
     <header className="today-head">
       <h1 id="view-title" className="greeting">{greeting(new Date(), data.timezone)}{name && <>, <span className="greeting-name">{name}</span></>}</h1>
       <p className="today-date">{longDate(today)}</p>
@@ -48,6 +49,7 @@ export default function TodayView({ data, settings, user, revision = 0, onAdd, .
       onPrevious={() => setChoice(shiftWeek(selected, today, -1))}
       onNext={() => setChoice(shiftWeek(selected, today, 1))}
       onToday={() => setChoice(null)} />
+    </div>
 
     {scheduleOn && <DailyAgenda
       title={isToday ? 'Your day' : longDate(selected)} dayName={dayName}
