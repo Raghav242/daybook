@@ -1,5 +1,5 @@
 import { formatInTimeZone } from 'date-fns-tz';
-import type { Bill, CalendarEntry, CategoryLine, CurrencyTotal, Dashboard, DashboardDay, ExpectedBills, FeatureModule, MealPlanEntry, Module, RecordItem, Task } from '../../shared/api/contracts';
+import type { Bill, CalendarEntry, CategoryLine, CurrencyTotal, Dashboard, DashboardDay, ExpectedBills, FeatureModule, Module, RecordItem, Task } from '../../shared/api/contracts';
 import { addDays, dateLabel, money, timeLabel, weekStart } from '../../shared/domain';
 
 /** Calendar dates (YYYY-MM-DD) and instants are interpreted in the profile timezone throughout. */
@@ -66,8 +66,6 @@ export function agendaFor(day: DashboardDay, enabled: FeatureModule[]): Agenda {
     more: { tasks: on('tasks') && day.more.tasks, events: on('calendar') && day.more.events },
   };
 }
-
-export const dinners = (meals: MealPlanEntry[]) => meals.filter(m => m.meal === 'dinner');
 
 const OVERDUE_ROWS = 3;
 export interface UpcomingItem { key: string; day: string; sort: string; title: string; meta: string; overdue: boolean; repeats: boolean; module: Module; item: RecordItem }

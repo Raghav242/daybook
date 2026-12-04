@@ -286,12 +286,16 @@ button.row-title:focus-visible::after { outline: 2px solid var(--accent); outlin
 .meal-preview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(140px, 240px); align-items: center; column-gap: 12px; background: var(--sage); border-color: var(--sage-line); }
 .meal-body { grid-column: 1; grid-row: 1; min-width: 0; display: grid; justify-items: start; gap: 6px; }
 .meal-art { grid-column: 2; grid-row: 1; width: 100%; aspect-ratio: 220 / 140; margin-right: -8px; }
-.meal-name { font-family: var(--serif); font-weight: 600; font-size: 27px; line-height: 1.15; overflow-wrap: anywhere; }
-.meal-name a { color: var(--ink); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color .15s; }
-.meal-name a:hover { text-decoration-color: currentColor; }
-.meal-name.quiet-name { font-size: 22px; color: var(--ink-2); }
-.meal-name.muted { font-family: var(--sans); font-weight: 400; font-size: 15px; }
-.meal-meta { color: var(--ink-2); font-size: 14px; }
+.meal-list { display: grid; gap: 10px; width: 100%; margin-top: 4px; }
+.meal-list li { display: grid; min-width: 0; }
+.meal-label { color: var(--ink-2); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.meal-name { font-family: var(--serif); font-weight: 600; font-size: 20px; line-height: 1.2; color: var(--ink); overflow-wrap: break-word; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color .15s; }
+.meal-name:hover { text-decoration-color: currentColor; }
+.meal-meta { color: var(--ink-2); font-size: 13px; }
+/* A single planned meal reads like the reference: a large name. */
+.meal-list.single .meal-name { font-size: 27px; }
+.meal-empty { font-family: var(--serif); font-weight: 600; font-size: 22px; color: var(--ink-2); }
+.meal-loading { color: var(--muted); }
 .meal-preview .button.secondary { background: var(--surface); }
 .meal-groceries { display: inline-flex; align-items: center; gap: 8px; min-height: var(--target); color: var(--ink-2); font-size: 15px; }
 .meal-groceries:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
@@ -345,8 +349,11 @@ button.row-title:focus-visible::after { outline: 2px solid var(--accent); outlin
   .agenda-time { font-size: 12px; padding-right: 8px; }
   .agenda-copy .row-title { font-size: 15px; }
   .preview { padding: 16px; }
-  .meal-preview { grid-template-columns: minmax(0, 1fr) 118px; }
-  .meal-name { font-size: 23px; }
+  /* Phones: the plate moves to a small corner so meal names keep the card's width. */
+  .meal-preview { display: block; }
+  .meal-art { position: absolute; top: 6px; right: 8px; width: 92px; margin: 0; }
+  .meal-preview .preview-title { min-height: 56px; padding-right: 96px; }
+  .meal-list.single .meal-name { font-size: 23px; }
   .money-amount strong { font-size: 30px; }
   .upcoming-list li { grid-template-columns: 18px minmax(0, 1fr); row-gap: 0; }
   .upcoming-day, .upcoming-copy { grid-column: 2; }

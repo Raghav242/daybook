@@ -8,7 +8,7 @@ import { MealPreview } from './MealPreview';
 import { MoneyPreview } from './MoneyPreview';
 import { UpcomingList } from './UpcomingList';
 import { WeekSelector } from './WeekSelector';
-import { agendaFor, dinners, greeting, moneySummary, shiftWeek, upcomingFor, WEEK_LIMIT, weekDays, weeksFromToday } from './model';
+import { agendaFor, greeting, moneySummary, shiftWeek, upcomingFor, WEEK_LIMIT, weekDays, weeksFromToday } from './model';
 import { useDay } from './useDay';
 
 type Props = RowActions & {
@@ -29,7 +29,7 @@ export default function TodayView({ data, settings, user, revision = 0, onAdd, .
   const offset = weeksFromToday(selected, today);
   const isToday = selected === today;
   const dayName = isToday ? 'today' : longDate(selected);
-  const shortName = isToday ? 'Tonight' : longDate(selected).split(',')[0] + '’s dinner';
+  const mealsTitle = (isToday ? 'Today' : longDate(selected).split(',')[0]) + '’s meals';
   const scheduleOn = on('tasks') || on('calendar') || on('bills');
   const upcoming = upcomingFor(data, selected, settings.enabled_modules);
   const name = user?.username;
@@ -60,8 +60,8 @@ export default function TodayView({ data, settings, user, revision = 0, onAdd, .
 
     {(moneyOn || mealOn) && <div className="today-previews">
       {moneyOn && <MoneyPreview summary={moneySummary(data.spending!, settings.default_currency)} onRecord={() => onAdd('expense')} />}
-      {mealOn && <MealPreview title={shortName} mealsOn={on('meals')} groceriesOn={on('groceries')}
-        dinners={day && dinners(day.meals)} loading={loading} groceries={data.counts.groceries_remaining} />}
+      {mealOn && <MealPreview title={mealsTitle} mealsOn={on('meals')} groceriesOn={on('groceries')}
+        meals={day?.meals} loading={loading} groceries={data.counts.groceries_remaining} />}
     </div>}
 
     {scheduleOn && <UpcomingList {...upcoming} today={today} calendarOn={on('calendar')} onOpen={actions.onEdit} />}

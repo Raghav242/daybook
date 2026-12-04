@@ -22,7 +22,10 @@ const day = (date: string, extra: Partial<DashboardDay> = {}): DashboardDay => (
 const thursday = day('2026-12-03', {
   events: [{ id: 'e1', title: 'Attend Data Structures lecture', description: 'Online (Zoom)', start: '2026-12-03T09:00:00Z', end: '2026-12-03T10:00:00Z', all_day: false, start_date: null, end_date: null }],
   tasks: [task('t1', 'Study for algorithms quiz', { due_at: '2026-12-03T13:00:00Z' }), task('t2', 'Email the TA', { due_date: '2026-12-03' })],
-  meals: [{ id: 'm1', plan_date: '2026-12-03', meal: 'dinner', recipe_id: 'r', recipe_name: 'Vegetable stir-fry', servings: 2, added_to_groceries: false }],
+  meals: [
+    { id: 'm0', plan_date: '2026-12-03', meal: 'breakfast', recipe_id: 'p', recipe_name: 'Porridge', servings: 1, added_to_groceries: false },
+    { id: 'm1', plan_date: '2026-12-03', meal: 'dinner', recipe_id: 'r', recipe_name: 'Vegetable stir-fry', servings: 2, added_to_groceries: false },
+  ],
 });
 const all: FeatureModule[] = ['tasks', 'calendar', 'groceries', 'bills', 'meals', 'budget'];
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
@@ -84,9 +87,10 @@ test('selecting another day loads it, ignores late answers for earlier picks and
   expect(screen.queryByText('Friday chore')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Saturday, December 5' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('button', { name: 'Thursday, December 3, today' })).toHaveAttribute('aria-pressed', 'false');
-  // Saturday's dinner, not tonight's; an empty plan offers planning.
-  expect(screen.getByRole('heading', { name: 'Saturday’s dinner' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Plan dinner' })).toHaveAttribute('href', '#meals');
+  // Saturday's meals, not today's; an empty plan offers planning.
+  expect(screen.getByRole('heading', { name: 'Saturday’s meals' })).toBeInTheDocument();
+  expect(screen.queryByText('Porridge')).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Plan meals' })).toHaveAttribute('href', '#meals');
   expect(screen.queryByRole('button', { name: 'Mark Sort the photos complete' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Today' }));
   expect(await screen.findByRole('heading', { name: 'Your day' })).toBeInTheDocument();
@@ -117,7 +121,7 @@ test('week arrows keep the weekday, keyboard arrows move between days, and empty
   expect(screen.getByRole('button', { name: 'Thursday, December 3, today' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('previews use real figures: budget meter, dinner and grocery count', async () => {
+test('previews use real figures: budget meter, every planned meal and grocery count', async () => {
   vi.spyOn(api, 'day').mockResolvedValue(thursday);
   view();
   const money = screen.getByRole('heading', { name: 'Money' }).closest('section')!;
@@ -126,8 +130,10 @@ test('previews use real figures: budget meter, dinner and grocery count', async 
   const meter = within(money).getByRole('meter', { name: '$380.00 of $800.00 budgeted' });
   expect(meter).toHaveAttribute('aria-valuenow', '48');
   expect(within(money).getByText('$79.02 spent outside budgets')).toBeInTheDocument();
-  const meal = screen.getByRole('heading', { name: 'Tonight' }).closest('section')!;
+  const meal = screen.getByRole('heading', { name: 'Today’s meals' }).closest('section')!;
   expect(await within(meal).findByRole('link', { name: 'Vegetable stir-fry' })).toHaveAttribute('href', '#meals');
+  // Every meal of the day, in meal order, each with its label.
+  expect(within(meal).getAllByRole('listitem').map(li => li.textContent)).toEqual(['BreakfastPorridgeServes 1', 'DinnerVegetable stir-fryServes 2']);
   expect(within(meal).getByRole('link', { name: '6 items on your grocery list' })).toHaveAttribute('href', '#groceries');
   // Decorative art is hidden from assistive technology.
   expect(document.querySelectorAll('.illustration img[alt=""]')).toHaveLength(2);
@@ -169,7 +175,7 @@ test('disabled modules are left out entirely', async () => {
   expect(await screen.findByText('Email the TA')).toBeInTheDocument();
   expect(screen.queryByText('Attend Data Structures lecture')).not.toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Money' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: 'Tonight' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Today’s meals' })).not.toBeInTheDocument();
   expect(screen.queryByText('Electricity bill')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Add event' })).not.toBeInTheDocument();
 });
