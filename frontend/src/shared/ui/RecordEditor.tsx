@@ -3,7 +3,7 @@ import { Repeat } from 'lucide-react';
 import { api } from '../api/client';
 import type { Bill, BillSeriesInput, CalendarEntry, Frequency, Grocery, Module, RecordInput, RecordItem, Recurrence, Settings, Task, TaskSeriesInput } from '../api/contracts';
 import { CategorySelect } from '../categories';
-import { localInput, repeatLabel, singular, zonedInstant } from '../domain';
+import { addDays, localInput, repeatLabel, singular, zonedInstant } from '../domain';
 import { Dialog, MoreDetails } from './Dialog';
 
 type Scope = 'this' | 'future';
@@ -13,12 +13,14 @@ const placeholders: Record<Module, string> = { tasks: 'What needs doing?', calen
 export interface FormProps { onCancel: () => void; onSaved: (message?: string) => void; onPendingChange?: (pending: boolean) => void }
 
 /** Add or edit one task, event, grocery item or bill. Essential fields first; the rest on request. */
-export function RecordForm({ module, item, settings, onCancel, onSaved, onPendingChange }: FormProps & { module: Module; item?: RecordItem; settings: Settings }) {
+export function RecordForm({ module, item, day, settings, onCancel, onSaved, onPendingChange }: FormProps & { module: Module; item?: RecordItem; day?: string; settings: Settings }) {
   const [pending, setPendingState] = useState(false);
   const setPending = (value: boolean) => { setPendingState(value); onPendingChange?.(value); };
   const [error, setError] = useState('');
   const task = item as Task | undefined, event = item as CalendarEntry | undefined, grocery = item as Grocery | undefined, bill = item as Bill | undefined;
-  const [deadline, setDeadline] = useState(task?.due_at ? 'time' : task?.due_date ? 'date' : 'none');
+  // A new record started from a chosen day is dated on that day.
+  const preset = item ? undefined : day;
+  const [deadline, setDeadline] = useState(task?.due_at ? 'time' : task?.due_date || preset ? 'date' : 'none');
   const [allDay, setAllDay] = useState(event?.all_day || false);
   const seriesId = item && 'series_id' in item ? item.series_id : null;
   const [scope, setScope] = useState<Scope>('this');
@@ -83,7 +85,7 @@ export function RecordForm({ module, item, settings, onCancel, onSaved, onPendin
     finally { setPending(false); }
   }
   const dateName = recurringForm ? 'start_date' : 'due_date';
-  const dateDefault = item ? (task?.due_date || bill?.due_date || '') : '';
+  const dateDefault = item ? (task?.due_date || bill?.due_date || '') : preset || '';
   const repeatFields = repeating && (!item || (seriesId && scope === 'future')) && <>
     <label>Repeats<select value={repeat} onChange={e => setRepeat(e.target.value as Frequency | 'none')}>{repeatOptions.filter(([value]) => !item || value !== 'none').map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
     {recurringForm && <div className="form-pair">
@@ -104,7 +106,7 @@ export function RecordForm({ module, item, settings, onCancel, onSaved, onPendin
         {recurringForm ? <label>{item ? 'From' : 'Starts on'}<input type="date" name="start_date" required defaultValue={dateDefault} /></label>
           : <div className="form-pair">
             <label>Due<select value={deadline} onChange={e => setDeadline(e.target.value)}><option value="none">No date</option><option value="date">On a date</option><option value="time">At a time</option></select></label>
-            {deadline === 'date' && <label>Due date<input type="date" name="due_date" required defaultValue={task?.due_date || ''} /></label>}
+            {deadline === 'date' && <label>Due date<input type="date" name="due_date" required defaultValue={task?.due_date || preset || ''} /></label>}
             {deadline === 'time' && <label>Due at<input type="datetime-local" name="due_at" required defaultValue={task?.due_at ? localInput(task.due_at, settings.timezone) : ''} /></label>}
           </div>}
         <CategorySelect scope="task" label="Category" defaultValue={task?.category_id ?? null} />
@@ -117,8 +119,8 @@ export function RecordForm({ module, item, settings, onCancel, onSaved, onPendin
       {module === 'calendar' && <>
         <label className="choice"><input type="checkbox" checked={allDay} onChange={e => setAllDay(e.target.checked)} />All day</label>
         <div className="form-pair">
-          <label>Starts<input name={allDay ? 'start_date' : 'start'} type={allDay ? 'date' : 'datetime-local'} required key={'start-' + allDay} defaultValue={event ? allDay ? event.start_date || '' : localInput(event.start, settings.timezone) : ''} /></label>
-          <label>Ends<input name={allDay ? 'end_date' : 'end'} type={allDay ? 'date' : 'datetime-local'} required key={'end-' + allDay} defaultValue={event ? allDay ? event.end_date || '' : localInput(event.end, settings.timezone) : ''} /></label>
+          <label>Starts<input name={allDay ? 'start_date' : 'start'} type={allDay ? 'date' : 'datetime-local'} required key={'start-' + allDay} defaultValue={event ? allDay ? event.start_date || '' : localInput(event.start, settings.timezone) : preset ? allDay ? preset : preset + 'T09:00' : ''} /></label>
+          <label>Ends<input name={allDay ? 'end_date' : 'end'} type={allDay ? 'date' : 'datetime-local'} required key={'end-' + allDay} defaultValue={event ? allDay ? event.end_date || '' : localInput(event.end, settings.timezone) : preset ? allDay ? addDays(preset, 1) : preset + 'T10:00' : ''} /></label>
         </div>
         <p className="form-hint">{allDay ? 'The end date is exclusive: for a single day, choose the next day.' : 'Times are in ' + settings.timezone + '.'}</p>
         <MoreDetails open={Boolean(event?.description)}>

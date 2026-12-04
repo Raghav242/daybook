@@ -12,6 +12,7 @@ from app.modules.meals.models import Recipe
 from app.modules.tasks.models import Task
 
 UPCOMING_DAYS = 7
+DAY_LIMIT = 20
 
 
 class DashboardRepository:
@@ -48,6 +49,60 @@ class DashboardRepository:
         return any(
             self.session.scalar(select(exists().where(model.user_id == self.user_id)))
             for model in models
+        )
+
+    def day(self, day, start, end, limit=DAY_LIMIT):
+        """One calendar day: its events, its tasks (open and done) and its bills.
+
+        ``start``/``end`` bound the day in UTC for the profile timezone. Each list is fetched
+        with one extra row so callers can tell a busy day from a complete one.
+        """
+        on_day = or_(Task.due_date == day, and_(Task.due_at >= start, Task.due_at < end))
+        tasks = self.session.scalars(
+            select(Task)
+            .where(Task.user_id == self.user_id, on_day)
+            .order_by(
+                Task.due_at.asc().nullsfirst(),
+                Task.completed,
+                (Task.priority == "high").desc(),
+                Task.title,
+                Task.id,
+            )
+            .limit(limit + 1)
+        ).all()
+        events = self.session.scalars(
+            select(CalendarEntry)
+            .where(
+                CalendarEntry.user_id == self.user_id,
+                or_(
+                    and_(
+                        CalendarEntry.all_day.is_(False),
+                        CalendarEntry.start < end,
+                        CalendarEntry.end > start,
+                    ),
+                    and_(
+                        CalendarEntry.all_day.is_(True),
+                        CalendarEntry.start_date <= day,
+                        CalendarEntry.end_date > day,
+                    ),
+                ),
+            )
+            .order_by(CalendarEntry.start, CalendarEntry.id)
+            .limit(limit + 1)
+        ).all()
+        bills = self.session.scalars(
+            select(Bill)
+            .where(Bill.user_id == self.user_id, Bill.due_date == day)
+            .order_by(Bill.paid, Bill.name, Bill.id)
+            .limit(limit + 1)
+        ).all()
+        return dict(
+            tasks=tasks[:limit],
+            events=events[:limit],
+            bills=bills[:limit],
+            more=dict(
+                tasks=len(tasks) > limit, events=len(events) > limit, bills=len(bills) > limit
+            ),
         )
 
     def summary(self, today, start, end, horizon):

@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -53,13 +53,46 @@ class Summary(BaseModel):
     spending: Spending | None
 
 
-@router.get("", response_model=Summary)
-def get_dashboard(session: Session = Depends(get_session), user=Depends(current_user)):
-    service = DashboardService(
+class DayMore(BaseModel):
+    """Whether each list was cut short, so the client can offer "View all"."""
+
+    tasks: bool
+    events: bool
+    bills: bool
+
+
+class Day(BaseModel):
+    """One selected calendar day. ``today`` is the profile's current date."""
+
+    date: date
+    today: date
+    timezone: str
+    tasks: list[TaskOutput]
+    events: list[CalendarEntryOutput]
+    bills: list[BillOutput]
+    meals: list[MealPlanOutput]
+    more: DayMore
+
+
+def get_service(session: Session, user) -> DashboardService:
+    return DashboardService(
         DashboardRepository(session, user.id),
         SettingsService(SettingsRepository(session, user.id)),
         recurrences=(get_task_recurrence(session, user), get_bill_recurrence(session, user)),
         meals=get_meals_service(session, user),
         budget=get_budget_service(session, user),
     )
-    return service.get()
+
+
+@router.get("", response_model=Summary)
+def get_dashboard(session: Session = Depends(get_session), user=Depends(current_user)):
+    return get_service(session, user).get()
+
+
+@router.get("/day", response_model=Day)
+def get_day(
+    day: date = Query(alias="date"),
+    session: Session = Depends(get_session),
+    user=Depends(current_user),
+):
+    return get_service(session, user).day(day)

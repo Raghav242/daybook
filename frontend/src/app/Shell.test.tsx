@@ -50,3 +50,15 @@ test('desktop uses a sidebar with sub-pages and a profile menu for settings and 
   await user.click(screen.getByRole('menuitem', {name: 'Log out'}));
   expect(onLogout).toHaveBeenCalledOnce();
 });
+
+test('desktop shows sub-pages only for the active section; others expand on request', async () => {
+  shell('groceries');
+  const main = screen.getByRole('navigation', {name: 'Main'});
+  expect(within(main).getByRole('link', {name: 'Tasks'})).toBeVisible();
+  expect(within(main).queryByRole('link', {name: 'Budgets'})).not.toBeInTheDocument();
+  const toggle = within(main).getByRole('button', {name: 'Show Money pages'});
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await userEvent.setup().click(toggle);
+  expect(within(main).getByRole('button', {name: 'Hide Money pages'})).toHaveAttribute('aria-expanded', 'true');
+  expect(within(main).getAllByRole('link').map(l => l.textContent)).toEqual(['Today', 'Plan', 'Tasks', 'Calendar', 'Meals', 'Groceries', 'Money', 'Overview', 'Transactions', 'Budgets', 'Bills', 'Library']);
+});

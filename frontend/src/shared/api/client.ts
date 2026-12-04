@@ -1,4 +1,4 @@
-import type { AuthSession, Bill, Budget, BudgetInput, BudgetSummary, Category, CategoryScope, Dashboard, Expense, ExpenseInput, GroceryAdditionItem, GroceryAdditionResult, GroceryPreview, Income, IncomeInput, MealPlanEntry, MealPlanInput, Module, Page, PayInput, Recipe, RecipeInput, RecordInput, Records, RepeatingModule, Series, SeriesInputs, Settings, Transaction, TransactionKind } from './contracts';
+import type { AuthSession, Bill, Budget, BudgetInput, BudgetSummary, Category, CategoryScope, Dashboard, DashboardDay, Expense, ExpenseInput, GroceryAdditionItem, GroceryAdditionResult, GroceryPreview, Income, IncomeInput, MealPlanEntry, MealPlanInput, Module, Page, PayInput, Recipe, RecipeInput, RecordInput, Records, RepeatingModule, Series, SeriesInputs, Settings, Transaction, TransactionKind } from './contracts';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 let csrfToken = '';
@@ -49,6 +49,7 @@ export const api = {
   register: (username: string, password: string) => authenticate('register', username, password),
   logout: async () => { await request<void>('/auth/logout', {method: 'POST'}); clearSession(); },
   dashboard: (signal?: AbortSignal) => request<Dashboard>('/dashboard', { signal }),
+  day: (date: string, signal?: AbortSignal) => request<DashboardDay>('/dashboard/day?' + new URLSearchParams({ date }), { signal }),
   settings: (signal?: AbortSignal) => request<Settings>('/settings', { signal }),
   updateSettings: (value: Settings) => request<Settings>('/settings', { method: 'PUT', body: JSON.stringify(value) }),
   list: <K extends Module>(module: K, offset = 0, filter = '', signal?: AbortSignal) => {

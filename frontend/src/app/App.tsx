@@ -68,7 +68,8 @@ export default function App() {
   return <PrivateApp key={user.id + ':' + revision} user={user} onLoggedOut={() => changed(null)}/>;
 }
 
-type Adding = { kind?: EntryKind; kinds?: EntryKind[] };
+/** `day` prefills the date of a task or event added from a chosen day on Today. */
+type Adding = { kind?: EntryKind; kinds?: EntryKind[]; day?: string };
 
 /** On a section page, Add offers only what belongs there. Today, Library and Settings offer everything. */
 const routeKinds: Partial<Record<Route, EntryKind[]>> = {
@@ -147,7 +148,7 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
   const scope = routeKinds[route];
   const addable = entryKinds(enabled).filter(k => !scope || scope.includes(k.kind));
   const canAdd = settings ? addable.length > 0 : false;
-  const add = (kind?: EntryKind) => setAdding({kind, kinds: scope});
+  const add = (kind?: EntryKind, day?: string) => setAdding({kind, kinds: scope, day});
   // Adding while viewing another month on a Money page dates the entry in that month.
   const addDay = route === 'money' || route === 'transactions' ? dayInMonth(currentMonth, today) : today;
   const addButton = pageAdd
@@ -164,7 +165,7 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
       {!settings && settingsResource.loading && <p role="status" className="loading">Opening your Daybook…</p>}
       {routeOff && <div className="empty"><h1 className="page-title">{routeTitles[route]} is turned off</h1><p>Your records are kept. Turn the {routeModule[route] === 'budget' ? 'Money' : routeTitles[route]} module on in Settings to see them.</p><a href="#settings" className="button secondary small">Open settings</a></div>}
       {settings && !routeOff && <>
-        {route === 'today' && <>{dashboard.error && <div role="alert" className="error">{dashboard.error}<button className="text-button" onClick={() => setRevision(r => r + 1)}>Try again</button></div>}{!dashboard.data && dashboard.loading && <p role="status" className="loading">Gathering your day…</p>}{dashboard.data && <TodayView data={dashboard.data} settings={settings} onAdd={add} {...actions} />}</>}
+        {route === 'today' && <>{dashboard.error && <div role="alert" className="error">{dashboard.error}<button className="text-button" onClick={() => setRevision(r => r + 1)}>Try again</button></div>}{!dashboard.data && dashboard.loading && <p role="status" className="loading">Gathering your day…</p>}{dashboard.data && <TodayView data={dashboard.data} settings={settings} user={user} revision={revision} onAdd={add} {...actions} />}</>}
         {route === 'tasks' && <TasksView {...listProps} />}
         {route === 'calendar' && <CalendarView {...listProps} />}
         {route === 'groceries' && <GroceriesView {...listProps} />}
@@ -177,7 +178,7 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
         {route === 'settings' && <SettingsView settings={settings} onSaved={message => saved(message)} />}
       </>}
     </Shell>
-    {adding && settings && <QuickAdd settings={settings} today={today} day={addDay} initial={adding.kind} kinds={adding.kinds} onClose={() => setAdding(undefined)} onSaved={saved} />}
+    {adding && settings && <QuickAdd settings={settings} today={today} day={adding.day ?? addDay} recordDay={adding.day} initial={adding.kind} kinds={adding.kinds} onClose={() => setAdding(undefined)} onSaved={saved} />}
     {editor && settings && <RecordEditor initialModule={editor.module} item={editor.item} settings={settings} onClose={() => setEditor(undefined)} onSaved={saved} />}
     {paying && settings && <PayDialog bill={paying} today={today} budgetEnabled={enabled.includes('budget')} onClose={() => setPaying(undefined)} onPaid={saved} />}
     {deleting && <Dialog title="Delete this?" pending={busy} onClose={() => { setDeleting(undefined); setMutationError(''); }}><p className="dialog-lead">“{titleOf(deleting.item)}” will be permanently deleted.</p>{mutationError && <p className="error" role="alert">{mutationError}</p>}<div className="dialog-actions"><button className="button secondary" disabled={busy} onClick={() => { setDeleting(undefined); setMutationError(''); }}>Keep it</button><button className="button danger" disabled={busy} onClick={remove}>{busy ? 'Deleting…' : 'Delete'}</button></div></Dialog>}

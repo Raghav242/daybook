@@ -1,108 +1,185 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { vi } from 'vitest';
-import type { Dashboard, FeatureModule, Task } from '../../shared/api/contracts';
+import { afterEach, vi } from 'vitest';
+import { api } from '../../shared/api/client';
+import type { Dashboard, DashboardDay, FeatureModule, Task } from '../../shared/api/contracts';
 import TodayView from '.';
 
-const task = (id: string, title: string, extra: Partial<Task> = {}): Task => ({id, title, notes: '', due_date: null, due_at: null, priority: 'normal', category_id: null, completed: false, ...extra});
-const empty: Dashboard = {
-  today: '2026-11-23', timezone: 'UTC', bill_horizon: '2026-12-23', has_records: true,
-  counts: {tasks_today: 0, tasks_overdue: 0, tasks_unscheduled: 0, groceries_remaining: 0, bills_overdue: 0},
-  overdue_tasks: [], due_today: [], unscheduled: [], upcoming_tasks: [], agenda: [], upcoming: [], groceries: [],
-  overdue_bills: [], upcoming_bills: [], bill_totals: {}, meals_today: [], spending: {month: '2026-11-01', totals: [], expected_bills: [], over_budget: []},
+const task = (id: string, title: string, extra: Partial<Task> = {}): Task => ({ id, title, notes: '', due_date: null, due_at: null, priority: 'normal', category_id: null, completed: false, ...extra });
+const data: Dashboard = {
+  today: '2026-12-03', timezone: 'UTC', bill_horizon: '2027-01-02', has_records: true,
+  counts: { tasks_today: 2, tasks_overdue: 1, tasks_unscheduled: 4, groceries_remaining: 6, bills_overdue: 0 },
+  overdue_tasks: [task('o1', 'Return library books', { due_date: '2026-12-01' })], due_today: [], unscheduled: [task('u1', 'Sort the photos')],
+  upcoming_tasks: [task('r1', 'Submit assignment', { due_date: '2026-12-06', series_id: 's' })], agenda: [], groceries: [],
+  upcoming: [{ id: 'e9', title: 'Dentist', description: '', start: '2026-12-04T09:00:00Z', end: '2026-12-04T10:00:00Z', all_day: false, start_date: null, end_date: null }],
+  overdue_bills: [], upcoming_bills: [{ id: 'b2', name: 'Electricity bill', amount: '62.40', currency: 'USD', due_date: '2026-12-04', paid: false }], bill_totals: {},
+  meals_today: [],
+  spending: { month: '2026-12-01', expected_bills: [], over_budget: [], totals: [
+    { currency: 'USD', income: '0.00', spent: '459.02', net: '-459.02', budgeted: '800.00', budgeted_spent: '380.00', remaining: '420.00', unbudgeted: '79.02' },
+  ] },
 };
-const full: Dashboard = {
-  ...empty,
-  counts: {tasks_today: 2, tasks_overdue: 7, tasks_unscheduled: 4, groceries_remaining: 6, bills_overdue: 1},
-  overdue_tasks: [task('o1', 'Return library books', {due_date: '2026-11-20'})],
-  due_today: [task('d1', 'Submit essay', {due_date: '2026-11-23', category: 'Study'}), task('d2', 'Call the clinic', {due_at: '2026-11-23T15:30:00Z'})],
-  unscheduled: [task('u1', 'Sort the photos')],
-  upcoming_tasks: [task('r1', 'Laundry', {due_date: '2026-11-30', series_id: 's1'})],
-  agenda: [
-    {id: 'e2', title: 'Study group', description: 'Chapter 4', start: '2026-11-23T10:00:00Z', end: '2026-11-23T11:00:00Z', all_day: false, start_date: null, end_date: null},
-    {id: 'e1', title: 'Holiday market', description: '', start: '2026-11-23T00:00:00Z', end: '2026-11-24T00:00:00Z', all_day: true, start_date: '2026-11-23', end_date: '2026-11-24'},
-  ],
-  upcoming: [{id: 'e3', title: 'Dentist', description: '', start: '2026-11-24T09:00:00Z', end: '2026-11-24T10:00:00Z', all_day: false, start_date: null, end_date: null}],
-  groceries: [{id: 'g1', name: 'Apples', quantity: '6', unit: '', category_id: null, purchased: false}],
-  overdue_bills: [{id: 'b1', name: 'Electricity', amount: '42.80', currency: 'USD', due_date: '2026-11-21', paid: false}],
-  upcoming_bills: [{id: 'b2', name: 'Internet', amount: '54.99', currency: 'USD', due_date: '2026-11-26', paid: false}],
-  meals_today: [{id: 'm1', plan_date: '2026-11-23', meal: 'dinner', recipe_id: 'r1', recipe_name: 'Lentil soup', servings: 2, added_to_groceries: false}],
-  spending: {month: '2026-11-01', totals: [
-    {currency: 'EUR', income: '0.00', spent: '12.00', net: '-12.00', budgeted: '0.00', budgeted_spent: '0.00', remaining: '0.00', unbudgeted: '12.00'},
-    {currency: 'USD', income: '1000.00', spent: '50.00', net: '950.00', budgeted: '40.00', budgeted_spent: '50.00', remaining: '-10.00', unbudgeted: '0.00'},
-  ], expected_bills: [{currency: 'USD', amount: '54.99', count: 1}], over_budget: [{category_id: 'c1', category: 'Dining', currency: 'USD', budget_id: 'x', budgeted: '40.00', spent: '50.00', remaining: '-10.00'}]},
-};
+const day = (date: string, extra: Partial<DashboardDay> = {}): DashboardDay => ({ date, today: '2026-12-03', timezone: 'UTC', tasks: [], events: [], bills: [], meals: [], more: { tasks: false, events: false, bills: false }, ...extra });
+const thursday = day('2026-12-03', {
+  events: [{ id: 'e1', title: 'Attend Data Structures lecture', description: 'Online (Zoom)', start: '2026-12-03T09:00:00Z', end: '2026-12-03T10:00:00Z', all_day: false, start_date: null, end_date: null }],
+  tasks: [task('t1', 'Study for algorithms quiz', { due_at: '2026-12-03T13:00:00Z' }), task('t2', 'Email the TA', { due_date: '2026-12-03' })],
+  meals: [{ id: 'm1', plan_date: '2026-12-03', meal: 'dinner', recipe_id: 'r', recipe_name: 'Vegetable stir-fry', servings: 2, added_to_groceries: false }],
+});
 const all: FeatureModule[] = ['tasks', 'calendar', 'groceries', 'bills', 'meals', 'budget'];
-function view(data: Dashboard, enabled_modules = all) {
-  const actions = {onAdd: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onToggle: vi.fn(), busy: false};
-  render(<TodayView data={data} settings={{timezone: 'UTC', default_currency: 'USD', enabled_modules}} {...actions} />);
-  return actions;
+afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
+
+function view(enabled_modules = all, dashboard = data) {
+  const actions = { onAdd: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onToggle: vi.fn(), busy: false };
+  const result = render(<TodayView data={dashboard} user={{ id: 'u', username: 'Raghav' }} settings={{ timezone: 'UTC', default_currency: 'USD', enabled_modules }} {...actions} />);
+  return { actions, ...result };
 }
 
-test('a new account sees one starting state, not a page of empty sections', async () => {
-  const actions = view({...empty, has_records: false});
-  expect(screen.getByRole('heading', {level: 1, name: 'Today'})).toBeInTheDocument();
-  expect(screen.getByText('Monday, November 23')).toBeInTheDocument();
-  expect(screen.getAllByRole('heading', {level: 2}).map(h => h.textContent)).toEqual(['Start with one thing']);
-  await userEvent.setup().click(screen.getByRole('button', {name: 'Record an expense'}));
-  expect(actions.onAdd).toHaveBeenCalledWith('expense');
+test('greets by name and shows the week with today marked and selected', async () => {
+  vi.spyOn(api, 'day').mockResolvedValue(thursday);
+  view();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Good (morning|afternoon|evening), Raghav$/);
+  expect(screen.getByText('Thursday, December 3')).toBeInTheDocument();
+  const week = screen.getByRole('group', { name: /Choose a day/ });
+  const days = within(week).getAllByRole('button');
+  expect(days.map(d => d.textContent)).toEqual(['Mon30', 'Tue1', 'Wed2', 'Thu3', 'Fri4', 'Sat5', 'Sun6']);
+  const today = within(week).getByRole('button', { name: 'Thursday, December 3, today' });
+  expect(today).toHaveAttribute('aria-current', 'date');
+  expect(today).toHaveAttribute('aria-pressed', 'true');
+  expect(await screen.findByText('Attend Data Structures lecture')).toBeInTheDocument();
+  expect(api.day).toHaveBeenCalledWith('2026-12-03', expect.any(AbortSignal));
+  expect(screen.queryByRole('button', { name: 'Today' })).not.toBeInTheDocument();
 });
 
-test('a quiet day shows a single schedule line and no attention block', () => {
-  view(empty);
-  expect(screen.queryByRole('heading', {name: 'Needs attention'})).not.toBeInTheDocument();
-  expect(screen.getByText('Nothing scheduled for today.')).toBeInTheDocument();
-  expect(screen.queryByRole('heading', {name: 'Coming up'})).not.toBeInTheDocument();
-  expect(screen.queryByRole('heading', {name: 'At a glance'})).not.toBeInTheDocument();
-});
-
-test('the day combines timed events, timed tasks and date-only items in a readable order', () => {
-  view(full);
-  const schedule = screen.getByRole('heading', {name: 'Schedule'}).closest('section')!;
-  const slots = within(schedule).getAllByRole('listitem').map(li => li.textContent);
-  expect(slots[0]).toMatch(/^All day.*Holiday market/);
-  expect(slots[1]).toMatch(/^10:00 AM11:00 AM.*Study group/);
-  expect(slots[2]).toMatch(/^3:30 PM.*Call the clinic.*Task due/);
-  // Date-only tasks are under "Due today" with no invented time.
-  expect(within(schedule).getByRole('heading', {name: 'Due today'})).toBeInTheDocument();
-  expect(within(schedule).getByRole('button', {name: 'Submit essay'}).closest('li')!.textContent).not.toMatch(/AM|PM/);
-  // Unscheduled tasks stay out of the timeline.
-  expect(within(schedule).queryByText('Sort the photos')).not.toBeInTheDocument();
-  expect(screen.getByRole('heading', {name: 'Anytime'})).toBeInTheDocument();
-  expect(screen.getByRole('link', {name: /View all 4/})).toHaveAttribute('href', '#tasks');
-});
-
-test('needs attention lists actionable items with links to the rest', () => {
-  view(full);
-  const attention = screen.getByRole('heading', {name: 'Needs attention'}).closest('section')!;
-  expect(within(attention).getByText('Return library books')).toBeInTheDocument();
-  expect(within(attention).getByText(/Overdue · Nov 20/)).toBeInTheDocument();
-  expect(within(attention).getByText('Electricity')).toBeInTheDocument();
-  expect(within(attention).getByRole('link', {name: 'Dining is over budget'})).toHaveAttribute('href', '#money');
-  expect(within(attention).getByText('$10.00 over this month')).toBeInTheDocument();
-  expect(within(attention).getByRole('link', {name: /All 7 overdue tasks/})).toHaveAttribute('href', '#tasks');
-});
-
-test('coming up merges events, repeating tasks and bills; summaries keep currencies apart', () => {
-  view(full);
-  const upcoming = screen.getByRole('heading', {name: 'Coming up'}).closest('section')!;
-  expect(within(upcoming).getAllByRole('listitem').map(li => li.textContent)).toEqual([
-    'TomorrowDentist9:00 AM', 'Thu 26InternetBill · $54.99', 'Mon 30LaundryTask',
+test('only tasks get checkboxes; completing reuses the shared toggle and events open the editor', async () => {
+  vi.spyOn(api, 'day').mockResolvedValue(thursday);
+  const { actions } = view();
+  const user = userEvent.setup();
+  await screen.findByText('Attend Data Structures lecture');
+  const panel = screen.getByRole('heading', { name: 'Your day' }).closest('section')!;
+  expect(within(panel).getAllByRole('checkbox').map(c => c.getAttribute('aria-label'))).toEqual([
+    'Mark Study for algorithms quiz complete', 'Mark Email the TA complete', 'Mark Sort the photos complete',
   ]);
-  expect(within(upcoming).getByLabelText('Repeats')).toBeInTheDocument();
-  const glance = screen.getByRole('heading', {name: 'At a glance'}).closest('section')!;
-  expect(within(glance).getByText('Dinner: Lentil soup')).toBeInTheDocument();
-  expect(within(glance).getByText(/6 to buy · Apples/)).toBeInTheDocument();
-  expect(within(glance).getByText('€12.00 spent')).toBeInTheDocument();
-  expect(within(glance).getByText('$50.00 spent · $1,000.00 received')).toBeInTheDocument();
-  expect(within(glance).getByText(/1 unpaid bill · \$54.99 still due/)).toBeInTheDocument();
+  expect(within(panel).getByText('9:00 – 10:00 AM')).toBeInTheDocument();
+  await user.click(within(panel).getByRole('checkbox', { name: 'Mark Email the TA complete' }));
+  expect(actions.onToggle).toHaveBeenCalledWith('tasks', thursday.tasks[1]);
+  await user.click(within(panel).getByRole('button', { name: 'Attend Data Structures lecture' }));
+  expect(actions.onEdit).toHaveBeenCalledWith('calendar', thursday.events[0]);
+  // Undated tasks appear only for today, with a link to the rest.
+  expect(within(panel).getByRole('link', { name: /View all 4/ })).toHaveAttribute('href', '#tasks');
 });
 
-test('disabled modules are left out entirely', () => {
-  view(full, ['tasks']);
-  expect(screen.queryByText('Holiday market')).not.toBeInTheDocument();
-  expect(screen.queryByText('Electricity')).not.toBeInTheDocument();
-  expect(screen.queryByText('Dining is over budget')).not.toBeInTheDocument();
-  expect(screen.queryByRole('heading', {name: 'At a glance'})).not.toBeInTheDocument();
-  expect(screen.getByText('Laundry')).toBeInTheDocument();
+test('selecting another day loads it, ignores late answers for earlier picks and offers Today', async () => {
+  const pending: Record<string, (value: DashboardDay) => void> = {};
+  vi.spyOn(api, 'day').mockImplementation(date => date === '2026-12-03' ? Promise.resolve(thursday) : new Promise(resolve => { pending[date] = resolve; }));
+  const { actions } = view();
+  const user = userEvent.setup();
+  await screen.findByText('Attend Data Structures lecture');
+  await user.click(screen.getByRole('button', { name: 'Friday, December 4' }));
+  expect(screen.getByRole('status')).toHaveTextContent('Loading Friday, December 4');
+  expect(screen.queryByText('Attend Data Structures lecture')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Saturday, December 5' }));
+  await act(async () => pending['2026-12-05'](day('2026-12-05', { tasks: [task('s1', 'Saturday chore', { due_date: '2026-12-05' })] })));
+  await act(async () => pending['2026-12-04'](day('2026-12-04', { tasks: [task('f1', 'Friday chore', { due_date: '2026-12-04' })] })));
+  expect(screen.getByRole('heading', { level: 2, name: 'Saturday, December 5' })).toBeInTheDocument();
+  expect(screen.getByText('Saturday chore')).toBeInTheDocument();
+  expect(screen.queryByText('Friday chore')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Saturday, December 5' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Thursday, December 3, today' })).toHaveAttribute('aria-pressed', 'false');
+  // Saturday's dinner, not tonight's; an empty plan offers planning.
+  expect(screen.getByRole('heading', { name: 'Saturday’s dinner' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Plan dinner' })).toHaveAttribute('href', '#meals');
+  expect(screen.queryByRole('button', { name: 'Mark Sort the photos complete' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Today' }));
+  expect(await screen.findByRole('heading', { name: 'Your day' })).toBeInTheDocument();
+  expect(actions.onAdd).not.toHaveBeenCalled();
+});
+
+test('week arrows keep the weekday, keyboard arrows move between days, and empty days offer adding', async () => {
+  vi.spyOn(api, 'day').mockImplementation(async date => date === '2026-12-03' ? thursday : day(date));
+  const { actions } = view();
+  const user = userEvent.setup();
+  await screen.findByText('Attend Data Structures lecture');
+  await user.click(screen.getByRole('button', { name: 'Next week' }));
+  expect(screen.getByText('Dec 7 – Dec 13')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Thursday, December 10' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await screen.findByText('Nothing planned for Thursday, December 10.')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Add task' }));
+  expect(actions.onAdd).toHaveBeenCalledWith('tasks', '2026-12-10');
+  await user.click(screen.getByRole('button', { name: 'Add event' }));
+  expect(actions.onAdd).toHaveBeenCalledWith('calendar', '2026-12-10');
+  screen.getByRole('button', { name: 'Thursday, December 10' }).focus();
+  await user.keyboard('{ArrowRight}');
+  expect(screen.getByRole('button', { name: 'Friday, December 11' })).toHaveFocus();
+  await user.keyboard('{End}');
+  expect(screen.getByRole('button', { name: 'Sunday, December 13' })).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('button', { name: 'Sunday, December 13' })).toHaveAttribute('aria-pressed', 'true');
+  await user.click(screen.getByRole('button', { name: 'Previous week' }));
+  expect(screen.getByRole('button', { name: 'Thursday, December 3, today' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('previews use real figures: budget meter, dinner and grocery count', async () => {
+  vi.spyOn(api, 'day').mockResolvedValue(thursday);
+  view();
+  const money = screen.getByRole('heading', { name: 'Money' }).closest('section')!;
+  expect(within(money).getByText('$459.02')).toBeInTheDocument();
+  expect(within(money).getByText('in December 2026 · USD')).toBeInTheDocument();
+  const meter = within(money).getByRole('meter', { name: '$380.00 of $800.00 budgeted' });
+  expect(meter).toHaveAttribute('aria-valuenow', '48');
+  expect(within(money).getByText('$79.02 spent outside budgets')).toBeInTheDocument();
+  const meal = screen.getByRole('heading', { name: 'Tonight' }).closest('section')!;
+  expect(await within(meal).findByRole('link', { name: 'Vegetable stir-fry' })).toHaveAttribute('href', '#meals');
+  expect(within(meal).getByRole('link', { name: '6 items on your grocery list' })).toHaveAttribute('href', '#groceries');
+  // Decorative art is hidden from assistive technology.
+  expect(document.querySelectorAll('.illustration img[alt=""]')).toHaveLength(2);
+  expect(screen.queryAllByRole('img')).toHaveLength(0);
+});
+
+test('money without a budget shows no meter and multiple currencies stay apart', async () => {
+  vi.spyOn(api, 'day').mockResolvedValue(thursday);
+  view(all, { ...data, spending: { month: '2026-12-01', expected_bills: [{ currency: 'USD', amount: '62.40', count: 1 }], over_budget: [], totals: [
+    { currency: 'EUR', income: '0.00', spent: '12.00', net: '-12.00', budgeted: '0.00', budgeted_spent: '0.00', remaining: '0.00', unbudgeted: '12.00' },
+    { currency: 'USD', income: '0.00', spent: '50.00', net: '-50.00', budgeted: '0.00', budgeted_spent: '0.00', remaining: '0.00', unbudgeted: '50.00' },
+  ] } });
+  const money = screen.getByRole('heading', { name: 'Money' }).closest('section')!;
+  expect(within(money).queryByRole('meter')).not.toBeInTheDocument();
+  expect(within(money).getByText('$50.00')).toBeInTheDocument();
+  expect(within(money).getByText(/No budget set for USD/)).toBeInTheDocument();
+  expect(within(money).getByRole('link', { name: 'Set a budget' })).toHaveAttribute('href', '#budgets');
+  expect(within(money).getByText('€12.00 spent in EUR')).toBeInTheDocument();
+  expect(within(money).getByText('1 unpaid bill · $62.40 still due')).toBeInTheDocument();
+  await screen.findByText('Attend Data Structures lecture');
+});
+
+test('coming up labels overdue items, skips the selected day and opens records', async () => {
+  vi.spyOn(api, 'day').mockResolvedValue(thursday);
+  const { actions } = view();
+  const user = userEvent.setup();
+  await screen.findByText('Attend Data Structures lecture');
+  const upcoming = screen.getByRole('heading', { name: 'Coming up' }).closest('section')!;
+  expect(within(upcoming).getAllByRole('listitem').map(li => li.textContent)).toEqual([
+    'Overdue · Tue 1 DecReturn library booksTask', 'TomorrowDentist9:00 AM', 'TomorrowElectricity billBill · $62.40', 'Sun 6 DecSubmit assignmentTask',
+  ]);
+  await user.click(within(upcoming).getByRole('button', { name: 'Electricity bill' }));
+  expect(actions.onEdit).toHaveBeenCalledWith('bills', data.upcoming_bills[0]);
+});
+
+test('disabled modules are left out entirely', async () => {
+  vi.spyOn(api, 'day').mockResolvedValue(thursday);
+  view(['tasks']);
+  expect(await screen.findByText('Email the TA')).toBeInTheDocument();
+  expect(screen.queryByText('Attend Data Structures lecture')).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Money' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Tonight' })).not.toBeInTheDocument();
+  expect(screen.queryByText('Electricity bill')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Add event' })).not.toBeInTheDocument();
+});
+
+test('a failed day load can be retried', async () => {
+  const load = vi.spyOn(api, 'day').mockRejectedValueOnce(new Error('Could not reach Daybook.')).mockResolvedValue(thursday);
+  view();
+  const user = userEvent.setup();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach Daybook.');
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText('Attend Data Structures lecture')).toBeInTheDocument();
+  expect(load).toHaveBeenCalledTimes(2);
 });

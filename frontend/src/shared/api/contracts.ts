@@ -64,5 +64,12 @@ export interface Dashboard {
   spending: { month: string; totals: CurrencyTotal[]; expected_bills: ExpectedBills[]; over_budget: CategoryLine[] } | null;
 }
 
+/** One selected calendar day (profile timezone). `more` flags lists cut short by the server. */
+export interface DashboardDay {
+  date: string; today: string; timezone: string;
+  tasks: Task[]; events: CalendarEntry[]; bills: Bill[]; meals: MealPlanEntry[];
+  more: { tasks: boolean; events: boolean; bills: boolean };
+}
+
 export interface User { id: string; username: string }
 export interface AuthSession { user: User; csrf_token: string }

@@ -1,6 +1,6 @@
 # Daybook
 
-A personal, multi-user organizer for your day, plans and money: tasks, an agenda calendar, meals and groceries, bills, expenses, income and budgets. Phases 0, 1 and 2 are implemented, plus the "Everyday" redesign: a Today screen, four sections (Today, Plan, Money, Library), one Add action, shared category lists and manual income tracking. The interface uses locally bundled Newsreader (titles and date headings) and Inter (everything else), a warm near-white light theme and one ink-blue accent.
+A personal, multi-user organizer for your day, plans and money: tasks, an agenda calendar, meals and groceries, bills, expenses, income and budgets. Phases 0, 1 and 2 are implemented, plus the "Everyday" redesign: a Today screen, four sections (Today, Plan, Money, Library), one Add action, shared category lists and manual income tracking. The interface uses locally bundled Newsreader (titles and headings) and Inter (everything else), a warm ivory planner theme with navy actions, and original illustrations on the Today screen.
 
 ## Run with Docker Compose (recommended)
 

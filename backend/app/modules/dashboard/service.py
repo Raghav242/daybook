@@ -1,11 +1,22 @@
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from app.core.errors import Invalid
 from app.modules.budget.service import BudgetService
 from app.modules.dashboard.repository import DashboardRepository
 from app.modules.meals.service import MealsService
 from app.modules.recurrence.service import RecurrenceService
 from app.modules.settings.service import SettingsService
+
+# A selected day stays near today, bounding lazy generation of repeating occurrences.
+DAY_RANGE = 400
+
+
+def _bounds(day: date, zone: ZoneInfo) -> tuple[datetime, datetime]:
+    """UTC instants for the start of ``day`` and of the next day in ``zone``."""
+    start = datetime.combine(day, time.min, zone).astimezone(timezone.utc)
+    end = datetime.combine(day + timedelta(days=1), time.min, zone).astimezone(timezone.utc)
+    return start, end
 
 
 class DashboardService:
@@ -31,12 +42,33 @@ class DashboardService:
         if len(owners) != 1:
             raise ValueError("Dashboard services must use the same authenticated owner.")
 
+    def day(self, day: date, now: datetime | None = None):
+        """The selected calendar day's events, tasks, bills and planned meals.
+
+        Bounds follow the profile timezone (including daylight-saving days). Repeating
+        occurrences are materialized through the requested day, as for the Today summary.
+        """
+        settings = self.settings.get()
+        zone = ZoneInfo(settings.timezone)
+        today = (now or datetime.now(timezone.utc)).astimezone(zone).date()
+        if abs((day - today).days) > DAY_RANGE:
+            raise Invalid(f"Choose a date within {DAY_RANGE} days of today.")
+        start, end = _bounds(day, zone)
+        for recurrence in self.recurrences:
+            recurrence.ensure(max(today, day))
+        return {
+            "date": day,
+            "today": today,
+            "timezone": settings.timezone,
+            **self.repository.day(day, start, end),
+            "meals": self.meals.entries(day, 1) if self.meals else [],
+        }
+
     def get(self, now: datetime | None = None):
         settings = self.settings.get()
         zone = ZoneInfo(settings.timezone)
         today = (now or datetime.now(timezone.utc)).astimezone(zone).date()
-        start = datetime.combine(today, time.min, zone).astimezone(timezone.utc)
-        end = datetime.combine(today + timedelta(days=1), time.min, zone).astimezone(timezone.utc)
+        start, end = _bounds(today, zone)
         horizon = today + timedelta(days=30)
         for recurrence in self.recurrences:
             recurrence.ensure(today)

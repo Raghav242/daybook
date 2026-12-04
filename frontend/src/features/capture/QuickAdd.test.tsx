@@ -76,3 +76,17 @@ test('the description sits right under the amount, and a given day starts the da
   expect(screen.getByLabelText('Date')).toHaveValue('2026-11-03');
   await categoriesLoaded();
 });
+
+test('a task or event added from a chosen day starts on that day; plain Add stays undated', async () => {
+  const { unmount } = renderWithCategories(<QuickAdd settings={settings} today="2026-12-03" recordDay="2026-12-05" initial="tasks" onClose={vi.fn()} onSaved={vi.fn()} />);
+  expect(screen.getByLabelText('Due')).toHaveValue('date');
+  expect(screen.getByLabelText('Due date')).toHaveValue('2026-12-05');
+  await userEvent.setup().click(screen.getByRole('radio', {name: 'Event'}));
+  expect(screen.getByLabelText('Starts')).toHaveValue('2026-12-05T09:00');
+  expect(screen.getByLabelText('Ends')).toHaveValue('2026-12-05T10:00');
+  await categoriesLoaded();
+  unmount();
+  renderWithCategories(<QuickAdd settings={settings} today="2026-12-03" initial="tasks" onClose={vi.fn()} onSaved={vi.fn()} />);
+  expect(screen.getByLabelText('Due')).toHaveValue('none');
+  await categoriesLoaded();
+});
