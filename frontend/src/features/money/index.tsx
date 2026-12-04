@@ -176,7 +176,7 @@ function BudgetEditor({ budget, currency, onClose, onSaved }: { budget?: Budget;
   }
   return <Dialog title={budget ? 'Edit budget' : 'Add budget'} onClose={onClose} pending={pending}>
     <form onSubmit={submit} className="record-form"><fieldset disabled={pending}>
-      <CategorySelect scope="expense" label="Category" required defaultValue={budget?.category_id ?? null} />
+      <CategorySelect scope="expense" label="Category" required chips defaultValue={budget?.category_id ?? null} />
       <div className="form-pair amount-pair"><label>Each month<input type="number" name="amount" min="0" step="0.01" required inputMode="decimal" defaultValue={budget?.amount} /></label><label>Currency<input name="currency" required pattern="[A-Za-z]{3}" maxLength={3} autoCapitalize="characters" defaultValue={budget?.currency || currency} /></label></div>
     </fieldset>
       {error && <p className="error" role="alert">{error}</p>}

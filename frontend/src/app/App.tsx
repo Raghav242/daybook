@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, clearSession } from '../shared/api/client';
 import type { Bill, Module, RecordItem, User } from '../shared/api/contracts';
 import { AuthScreen } from '../features/auth/AuthScreen';
-import { titleOf, todayIn, toggleInput } from '../shared/domain';
+import { dayInMonth, titleOf, todayIn, toggleInput } from '../shared/domain';
 import { useResource } from '../shared/hooks/useResource';
 import { CategoriesProvider } from '../shared/categories';
 import { Dialog } from '../shared/ui/Dialog';
@@ -148,6 +148,8 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
   const addable = entryKinds(enabled).filter(k => !scope || scope.includes(k.kind));
   const canAdd = settings ? addable.length > 0 : false;
   const add = (kind?: EntryKind) => setAdding({kind, kinds: scope});
+  // Adding while viewing another month on a Money page dates the entry in that month.
+  const addDay = route === 'money' || route === 'transactions' ? dayInMonth(currentMonth, today) : today;
   const addButton = pageAdd
     ? <AddButton label={pageAdd.label} disabled={false} onClick={pageAdd.run} />
     : <AddButton label={addable.length === 1 ? 'Add ' + addable[0].label.toLowerCase() : 'Add'} disabled={!canAdd} onClick={() => add()} />;
@@ -175,7 +177,7 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
         {route === 'settings' && <SettingsView settings={settings} onSaved={message => saved(message)} />}
       </>}
     </Shell>
-    {adding && settings && <QuickAdd settings={settings} today={today} initial={adding.kind} kinds={adding.kinds} onClose={() => setAdding(undefined)} onSaved={saved} />}
+    {adding && settings && <QuickAdd settings={settings} today={today} day={addDay} initial={adding.kind} kinds={adding.kinds} onClose={() => setAdding(undefined)} onSaved={saved} />}
     {editor && settings && <RecordEditor initialModule={editor.module} item={editor.item} settings={settings} onClose={() => setEditor(undefined)} onSaved={saved} />}
     {paying && settings && <PayDialog bill={paying} today={today} budgetEnabled={enabled.includes('budget')} onClose={() => setPaying(undefined)} onPaid={saved} />}
     {deleting && <Dialog title="Delete this?" pending={busy} onClose={() => { setDeleting(undefined); setMutationError(''); }}><p className="dialog-lead">“{titleOf(deleting.item)}” will be permanently deleted.</p>{mutationError && <p className="error" role="alert">{mutationError}</p>}<div className="dialog-actions"><button className="button secondary" disabled={busy} onClick={() => { setDeleting(undefined); setMutationError(''); }}>Keep it</button><button className="button danger" disabled={busy} onClick={remove}>{busy ? 'Deleting…' : 'Delete'}</button></div></Dialog>}

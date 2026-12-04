@@ -35,11 +35,11 @@ const ADD = '__add__';
 const scopeNoun: Record<CategoryScope, string> = { task: 'category', expense: 'category', income: 'source', grocery: 'aisle' };
 
 /**
- * Pick a category, or add one without leaving the form. Short lists use a native select;
- * longer lists become a searchable combobox. The chosen id is posted under `name`.
+ * Pick a category, or add one without leaving the form. Short lists use a native select, or
+ * one-tap chips with `chips`; longer lists become a searchable combobox. The chosen id is posted under `name`.
  * A record's archived category stays selectable for that record only.
  */
-export function CategorySelect({ scope, name = 'category_id', label, defaultValue = null, required = false, hideLabel = false, onChange }: { scope: CategoryScope; name?: string; label: string; defaultValue?: string | null; required?: boolean; hideLabel?: boolean; onChange?: (id: string | null) => void }) {
+export function CategorySelect({ scope, name = 'category_id', label, defaultValue = null, required = false, hideLabel = false, chips = false, onChange }: { scope: CategoryScope; name?: string; label: string; defaultValue?: string | null; required?: boolean; hideLabel?: boolean; chips?: boolean; onChange?: (id: string | null) => void }) {
   const { all, active, loading, error, add } = useCategories(scope);
   const [value, setValue] = useState<string | null>(defaultValue);
   const [adding, setAdding] = useState(false);
@@ -67,9 +67,17 @@ export function CategorySelect({ scope, name = 'category_id', label, defaultValu
   if (loading) return <label className="category-field">{labelText}<select disabled aria-busy="true"><option>Loading…</option></select></label>;
   return <div className="category-field">
     <input type="hidden" name={name} value={value || ''} />
-    {options.length > SEARCH_THRESHOLD && !adding
+    {adding ? null : options.length > SEARCH_THRESHOLD
       ? <CategoryCombobox id={id} label={labelText} options={options} value={value} required={required} onChoose={choose} onAdd={text => { setDraft(text); setAdding(true); }} noun={noun} />
-      : !adding && <label htmlFor={id}>{labelText}<select id={id} value={value || ''} required={required} onChange={e => { if (e.target.value === ADD) { setAdding(true); setAddError(''); } else choose(e.target.value || null); }}>
+      : chips
+      ? <fieldset className="category-chips">
+        <legend>{labelText}</legend>
+        {options.map(c => <label key={c.id} className={'kind-chip' + (c.id === value ? ' selected' : '')}>
+          <input type="radio" name={id + '-chip'} value={c.id} checked={c.id === value} onChange={() => choose(c.id)} />{c.name}{c.archived ? ' (archived)' : ''}
+        </label>)}
+        <button type="button" className="kind-chip add-chip" onClick={() => { setAdding(true); setAddError(''); }}>+ New {noun}</button>
+      </fieldset>
+      : <label htmlFor={id}>{labelText}<select id={id} value={value || ''} required={required} onChange={e => { if (e.target.value === ADD) { setAdding(true); setAddError(''); } else choose(e.target.value || null); }}>
         <option value="" disabled={required}>{required ? 'Choose a ' + noun : 'None'}</option>
         {options.map(c => <option key={c.id} value={c.id}>{c.name}{c.archived ? ' (archived)' : ''}</option>)}
         <option value={ADD}>+ Add {noun}…</option>

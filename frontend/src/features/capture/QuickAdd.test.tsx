@@ -26,7 +26,7 @@ test('income is recorded with its source, date and exact amount', async () => {
   expect(screen.getByRole('dialog', {name: 'Add income'})).toBeInTheDocument();
   await user.type(screen.getByLabelText('Amount'), '1250.75');
   await categoriesLoaded();
-  await user.selectOptions(await screen.findByLabelText('Source'), 'Scholarship');
+  await user.click(await screen.findByRole('radio', {name: 'Scholarship'}));
   expect(screen.getByLabelText('Received on')).toHaveValue('2026-11-23');
   expect(screen.getByText(/Refunds and transfers between your own accounts are not income/)).toBeInTheDocument();
   await user.click(screen.getByRole('button', {name: 'Add income'}));
@@ -41,14 +41,13 @@ test('a failed expense keeps every typed value and can be retried once', async (
   await user.click(screen.getByRole('radio', {name: 'Expense'}));
   await user.type(screen.getByLabelText('Amount'), '14.25');
   await categoriesLoaded();
-  await user.selectOptions(await screen.findByLabelText('Category'), 'Dining');
-  await user.click(screen.getByRole('button', {name: 'Add a note'}));
-  await user.type(screen.getByLabelText('Note'), 'Lunch');
+  await user.type(screen.getByLabelText('Description'), 'Lunch');
+  await user.click(await screen.findByRole('radio', {name: 'Dining'}));
   await user.click(screen.getByRole('button', {name: 'Add expense'}));
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not reach Daybook.');
   expect(screen.getByLabelText('Amount')).toHaveValue(14.25);
-  expect(screen.getByLabelText('Category')).toHaveValue('expense:Dining');
-  expect(screen.getByLabelText('Note')).toHaveValue('Lunch');
+  expect(screen.getByRole('radio', {name: 'Dining'})).toBeChecked();
+  expect(screen.getByLabelText('Description')).toHaveValue('Lunch');
   await user.click(screen.getByRole('button', {name: 'Add expense'}));
   expect(screen.getByRole('button', {name: 'Saving…'})).toBeDisabled();
   await user.click(screen.getByRole('button', {name: 'Saving…'}));
@@ -62,8 +61,18 @@ test('an expense needs a category before anything is sent', async () => {
   const user = userEvent.setup();
   await user.type(screen.getByLabelText('Amount'), '3');
   await categoriesLoaded();
-  const category = await screen.findByLabelText('Category');
-  expect(category).toBeRequired();
+  expect(await screen.findByRole('group', {name: 'Category'})).toBeInTheDocument();
   await user.click(screen.getByRole('button', {name: 'Add expense'}));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Choose a category.');
   expect(saveExpense).not.toHaveBeenCalled();
+});
+
+test('the description sits right under the amount, and a given day starts the date there', async () => {
+  renderWithCategories(<QuickAdd settings={settings} today="2026-12-03" day="2026-11-03" initial="expense" onClose={vi.fn()} onSaved={vi.fn()} />);
+  const amount = screen.getByLabelText('Amount');
+  const description = screen.getByLabelText('Description');
+  expect(amount.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByRole('button', {name: 'Add a note'})).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Date')).toHaveValue('2026-11-03');
+  await categoriesLoaded();
 });

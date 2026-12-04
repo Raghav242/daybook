@@ -1,4 +1,4 @@
-import { addDays, eventLabel, longDate, repeatLabel, shiftMonth, signedMoney, taskDeadline, toggleInput, weekStart, zonedInstant } from './domain';
+import { addDays, dayInMonth, eventLabel, longDate, repeatLabel, shiftMonth, signedMoney, taskDeadline, toggleInput, weekStart, zonedInstant } from './domain';
 import type { Bill, Task } from './api/contracts';
 test('date-only deadlines do not shift across timezones', () => {
   const task: Task = {id: '1', title: 'Essay', notes: '', due_date: '2026-10-02', due_at: null, priority: 'normal', category_id: 'c1', category: 'Study', completed: false};
@@ -35,4 +35,11 @@ test('flows are signed without combining currencies', () => {
   expect(signedMoney('12.5', 'USD')).toBe('+$12.50');
   expect(signedMoney('-4.5', 'EUR')).toBe('−€4.50');
   expect(signedMoney('0.00', 'USD')).toBe('$0.00');
+});
+
+test('a new entry for another month starts on the same day number, clamped to that month', () => {
+  expect(dayInMonth('2026-12', '2026-12-03')).toBe('2026-12-03');
+  expect(dayInMonth('2026-11', '2026-12-03')).toBe('2026-11-03');
+  expect(dayInMonth('2026-02', '2026-03-31')).toBe('2026-02-28');
+  expect(dayInMonth('2024-02', '2024-03-31')).toBe('2024-02-29');
 });

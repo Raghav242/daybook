@@ -53,7 +53,14 @@ export const addDays = (day: string, days: number) => { const d = utc(day); d.se
 export const weekStart = (day: string) => addDays(day, -((utc(day).getUTCDay() + 6) % 7));
 export const weekdayLabel = (day: string) => new Intl.DateTimeFormat('en-US', {weekday: 'short', timeZone: 'UTC'}).format(utc(day));
 export const shiftMonth = (month: string, delta: number) => { const d = new Date(month + '-01T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + delta); return d.toISOString().slice(0, 7); };
-export const monthLabel = (month: string) => new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(month.slice(0, 7) + '-01T12:00:00Z'));
+/** A starting date inside `month` ("2026-11"): today if it falls there, else today's day number, clamped to the month's length. */
+export const dayInMonth = (month: string, today: string) => {
+  if (today.startsWith(month)) return today;
+  const [year, m] = month.split('-').map(Number);
+  const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  return month + '-' + String(Math.min(Number(today.slice(8, 10)), last)).padStart(2, '0');
+};
+export const monthLabel =(month: string) => new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(month.slice(0, 7) + '-01T12:00:00Z'));
 export const quantity = (value: string) => String(Number(value));
 export const mealNames: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
 const units: Record<Frequency, [string, string]> = { daily: ['day', 'Daily'], weekly: ['week', 'Weekly'], monthly: ['month', 'Monthly'] };
