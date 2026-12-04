@@ -8,6 +8,7 @@ import { useResource } from '../../shared/hooks/useResource';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { Dialog } from '../../shared/ui/Dialog';
 import { Filters, PageHead, Pagination } from '../../shared/ui/RecordsView';
+import { usePageAdd } from '../../shared/ui/pageAdd';
 import type { EntryKind } from '../capture/kinds';
 import { SpendingSplit } from './SpendingSplit';
 import { TransactionEditor } from './TransactionForm';
@@ -61,7 +62,7 @@ export function MoneyOverview({ revision, today, currency, month, onMonth, onAdd
   const budgeted = lines.filter(l => l.budgeted !== null);
   const loose = lines.filter(l => l.budgeted === null);
   return <section aria-labelledby="view-title">
-    <PageHead title="Money" action={<button className="button secondary small" onClick={() => onAdd('expense')}><Plus size={16} />Add</button>} />
+    <PageHead title="Money" />
     <MonthNav month={month} today={today} onMonth={onMonth} />
     {summary.error && <div role="alert" className="error">{summary.error}</div>}
     {summary.loading && !s && <p role="status" className="loading">Adding things up…</p>}
@@ -100,7 +101,7 @@ const asRecord = (t: Transaction): Expense | Income => t.kind === 'expense'
   ? { id: t.id, amount: t.amount, currency: t.currency, category_id: t.category_id, category: t.category, spent_on: t.date, note: t.note, bill_id: t.bill_id }
   : { id: t.id, amount: t.amount, currency: t.currency, category_id: t.category_id, category: t.category, received_on: t.date, note: t.note };
 
-export function TransactionsView({ revision, today, currency, month, onMonth, onAdd, onChanged }: MoneyProps) {
+export function TransactionsView({ revision, today, currency, month, onMonth, onChanged }: MoneyProps) {
   const [kind, setKind] = useState<TransactionKind | 'all'>('all');
   const [offset, setOffset] = useState(0);
   const [local, setLocal] = useState(0);
@@ -113,7 +114,7 @@ export function TransactionsView({ revision, today, currency, month, onMonth, on
   function done(message?: string) { setEditing(undefined); setDeleting(undefined); setLocal(r => r + 1); onChanged(message); }
   const label = (t: Transaction) => t.note || t.category;
   return <section aria-labelledby="view-title">
-    <PageHead title="Transactions" action={<button className="button secondary small" onClick={() => onAdd(kind === 'income' ? 'income' : 'expense')}><Plus size={16} />Add</button>} />
+    <PageHead title="Transactions" />
     <MonthNav month={month} today={today} onMonth={onMonth} />
     <Filters label="Show" value={kind} options={[['all', 'All'], ['expense', 'Expenses'], ['income', 'Income']]} onChange={setKind} />
     {page.error && <div role="alert" className="error">{page.error}<button className="text-button" onClick={() => setLocal(r => r + 1)}>Try again</button></div>}
@@ -142,8 +143,9 @@ export function BudgetsView({ revision, today, currency, month, onMonth, onChang
   const summary = useSummary(month, revision + local);
   function done(message?: string) { setEditing(undefined); setDeleting(undefined); setLocal(r => r + 1); onChanged(message); }
   const lineFor = (b: Budget) => summary.data?.categories.find(l => l.budget_id === b.id);
+  usePageAdd(useMemo(() => ({ label: 'Add budget', run: () => setEditing({}) }), []));
   return <section aria-labelledby="view-title">
-    <PageHead title="Budgets" count="Monthly limits by expense category" action={<button className="button secondary small" onClick={() => setEditing({})}><Plus size={16} />Add budget</button>} />
+    <PageHead title="Budgets" count="Monthly limits by expense category" />
     <MonthNav month={month} today={today} onMonth={onMonth} />
     {budgets.error && <div role="alert" className="error">{budgets.error}</div>}
     {budgets.loading && !budgets.data && <p role="status" className="loading">Loading…</p>}

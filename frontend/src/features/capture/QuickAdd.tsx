@@ -6,8 +6,9 @@ import { RecordForm } from '../../shared/ui/RecordEditor';
 import { TransactionForm } from '../money/TransactionForm';
 
 /** The one Add action: choose a type, then fill in only what that type needs. */
-export function QuickAdd({ settings, today, initial, onClose, onSaved }: { settings: Settings; today: string; initial?: EntryKind; onClose: () => void; onSaved: (message?: string) => void }) {
-  const available = entryKinds(settings.enabled_modules);
+export function QuickAdd({ settings, today, initial, kinds, onClose, onSaved }: { settings: Settings; today: string; initial?: EntryKind; kinds?: EntryKind[]; onClose: () => void; onSaved: (message?: string) => void }) {
+  // `kinds` narrows the choice to the current page's types; without it every enabled type is offered.
+  const available = entryKinds(settings.enabled_modules).filter(k => !kinds || kinds.includes(k.kind));
   const [kind, setKind] = useState<EntryKind>(initial && available.some(k => k.kind === initial) ? initial : available[0]?.kind);
   const [pending, setPending] = useState(false);
   const label = available.find(k => k.kind === kind)?.label.toLowerCase() || 'entry';

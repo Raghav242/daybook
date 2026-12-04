@@ -8,7 +8,7 @@ import { RecordRow, type RowActions } from './RecordRow';
 
 export type ViewProps = RowActions & { revision: number; zone: string; today?: string; onAdd: (module: Module) => void };
 
-/** Page title with a single, consistent secondary Add action. */
+/** Page title. Adding lives in the shell's Add button, which follows the current page. */
 export function PageHead({ title, count, action }: { title: string; count?: string; action?: ReactNode }) {
   return <header className="page-head split"><div><h1 id="view-title" className="page-title">{title}</h1>{count && <p className="page-date">{count}</p>}</div>{action}</header>;
 }
@@ -34,8 +34,7 @@ export function RecordsView({ module, revision, zone, today, onAdd, ...actions }
   }, [data, offset]);
   const labels = module === 'tasks' ? ['To do', 'Done'] : module === 'groceries' ? ['To buy', 'Bought'] : ['Unpaid', 'Paid'];
   return <section aria-labelledby="view-title">
-    <PageHead title={moduleNames[module]} count={data ? data.total + ' ' + (filter === 'false' ? labels[0].toLowerCase() : filter === 'true' ? labels[1].toLowerCase() : 'in all') : undefined}
-      action={<button className="button secondary small" onClick={() => onAdd(module)}><Plus size={16} />Add {singular[module]}</button>} />
+    <PageHead title={moduleNames[module]} count={data ? data.total + ' ' + (filter === 'false' ? labels[0].toLowerCase() : filter === 'true' ? labels[1].toLowerCase() : 'in all') : undefined} />
     <Filters label={'Filter ' + moduleNames[module].toLowerCase()} value={filter} options={[['false', labels[0]], ['true', labels[1]], ['', 'All']]} onChange={value => { setFilter(value); setOffset(0); }} />
     {error && <div role="alert" className="error">{error}<button className="text-button" onClick={() => setRetry(r => r + 1)}>Try again</button></div>}
     {loading && !data && <p role="status" className="loading">Loading…</p>}

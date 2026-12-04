@@ -25,8 +25,9 @@ const tabs: { tab: Tab; label: string; icon: typeof Sun }[] = [
   { tab: 'library', label: 'Library', icon: BookOpen },
 ];
 
-export function AddButton({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
-  return <button className="button primary add-button" disabled={disabled} onClick={onClick} aria-haspopup="dialog"><Plus size={20} aria-hidden="true" />Add</button>;
+/** The one Add action. Its label names what it adds on the current page. */
+export function AddButton({ label = 'Add', disabled, onClick }: { label?: string; disabled: boolean; onClick: () => void }) {
+  return <button className="button primary add-button" disabled={disabled} onClick={onClick} aria-haspopup="dialog"><Plus size={20} aria-hidden="true" />{label}</button>;
 }
 
 /** Same information architecture everywhere: a compact sidebar when wide, bottom tabs when narrow. */

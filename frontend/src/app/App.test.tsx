@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import { api, ApiError } from '../shared/api/client';
@@ -96,6 +96,32 @@ test('an old account request completing after a new login cannot repopulate priv
   await act(async () => completeOldRequest({due_today: [{id: 'a', title: 'Alice late private record'}]} as unknown as Dashboard));
   expect(screen.queryByText('Alice late private record')).not.toBeInTheDocument();
   expect(screen.getByText('Bob current record')).toBeInTheDocument();
+});
+
+test('on a section page the one Add button offers only that page\'s types, with no second Add in the header', async () => {
+  const user = userEvent.setup();
+  vi.mocked(api.me).mockResolvedValue({user: alice, csrf_token: 'csrf'});
+  vi.mocked(api.settings).mockResolvedValue({...settings, enabled_modules: ['tasks', 'calendar', 'groceries', 'bills', 'budget']});
+  vi.mocked(api.dashboard).mockResolvedValue({due_today: []} as unknown as Dashboard);
+  vi.mocked(api.categories).mockResolvedValue([]);
+  vi.spyOn(api, 'list').mockResolvedValue({items: [], total: 0, offset: 0, limit: 25});
+  vi.spyOn(api, 'budgetSummary').mockResolvedValue({month: '2026-11-01', month_end: '2026-11-30', today: '2026-11-24', categories: [], totals: [], expected_bills: [], unpaid_bills: []});
+  window.location.hash = '#tasks';
+  render(<App/>);
+  const heading = await screen.findByRole('heading', {level: 1, name: 'Tasks'});
+  expect(within(heading.closest('header')!).queryByRole('button')).not.toBeInTheDocument();
+  await user.click(within(document.querySelector('aside')!).getByRole('button', {name: 'Add task'}));
+  expect(screen.getByRole('dialog', {name: 'Add task'})).toBeInTheDocument();
+  expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', {name: 'Cancel'}));
+
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  act(() => { window.location.hash = '#money'; });
+  const money = await screen.findByRole('heading', {level: 1, name: 'Money'});
+  expect(within(money.closest('header')!).queryByRole('button')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', {name: 'Add'}));
+  expect(screen.getAllByRole('radio').map(r => r.closest('label')!.textContent)).toEqual(['Expense', 'Income']);
+  window.location.hash = '';
 });
 
 test('duplicate registration preserves its error and draft after a browser dialog restores focus', async () => {

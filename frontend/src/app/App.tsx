@@ -7,6 +7,7 @@ import { useResource } from '../shared/hooks/useResource';
 import { CategoriesProvider } from '../shared/categories';
 import { Dialog } from '../shared/ui/Dialog';
 import { RecordEditor } from '../shared/ui/RecordEditor';
+import { PageAddContext, type PageAdd } from '../shared/ui/pageAdd';
 import TodayView from '../features/today';
 import TasksView from '../features/tasks';
 import CalendarView from '../features/calendar';
@@ -67,7 +68,13 @@ export default function App() {
   return <PrivateApp key={user.id + ':' + revision} user={user} onLoggedOut={() => changed(null)}/>;
 }
 
-type Adding = { kind?: EntryKind };
+type Adding = { kind?: EntryKind; kinds?: EntryKind[] };
+
+/** On a section page, Add offers only what belongs there. Today, Library and Settings offer everything. */
+const routeKinds: Partial<Record<Route, EntryKind[]>> = {
+  tasks: ['tasks'], calendar: ['calendar'], groceries: ['groceries'], bills: ['bills'],
+  money: ['expense', 'income'], transactions: ['expense', 'income'],
+};
 
 function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) {
   const [hash, setHash] = useState(() => window.location.hash);
@@ -80,6 +87,7 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
   const [notice, setNotice] = useState('');
   const [mutationError, setMutationError] = useState('');
   const [month, setMonth] = useState('');
+  const [pageAdd, setPageAdd] = useState<PageAdd>();
   async function logout() {
     if (busy) return;
     setBusy(true); setMutationError('');
@@ -136,13 +144,18 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
   const actions = { onEdit: (module: Module, item: RecordItem) => setEditor({module, item}), onDelete: (module: Module, item: RecordItem) => { setMutationError(''); setDeleting({module, item}); }, onToggle: toggle, busy };
   const today = dashboard.data?.today || (settings ? todayIn(settings.timezone) : '');
   const currentMonth = month || today.slice(0, 7);
-  const canAdd = settings ? entryKinds(enabled).length > 0 : false;
-  const add = (kind?: EntryKind) => setAdding({kind});
+  const scope = routeKinds[route];
+  const addable = entryKinds(enabled).filter(k => !scope || scope.includes(k.kind));
+  const canAdd = settings ? addable.length > 0 : false;
+  const add = (kind?: EntryKind) => setAdding({kind, kinds: scope});
+  const addButton = pageAdd
+    ? <AddButton label={pageAdd.label} disabled={false} onClick={pageAdd.run} />
+    : <AddButton label={addable.length === 1 ? 'Add ' + addable[0].label.toLowerCase() : 'Add'} disabled={!canAdd} onClick={() => add()} />;
   const listProps = { revision, zone: settings?.timezone || 'UTC', today, onAdd: (module: Module) => add(module), ...actions };
   const moneyProps = { revision, today, currency: settings?.default_currency || 'USD', month: currentMonth, onMonth: setMonth, onAdd: add, onChanged: (message?: string) => saved(message) };
   const routeOff = settings && !enabledRoute(route, enabled);
-  return <CategoriesProvider revision={revision}>
-    <Shell route={route} user={user} enabled={enabled} busy={busy} onLogout={logout} addButton={<AddButton disabled={!canAdd} onClick={() => add()} />}>
+  return <CategoriesProvider revision={revision}><PageAddContext.Provider value={setPageAdd}>
+    <Shell route={route} user={user} enabled={enabled} busy={busy} onLogout={logout} addButton={addButton}>
       {notice && <p className="toast" role="status"><span>{notice}</span><button className="icon-button" aria-label="Dismiss" onClick={() => setNotice('')}>×</button></p>}
       {mutationError && !deleting && <p className="error" role="alert">{mutationError}</p>}
       {settingsResource.error && <div className="error" role="alert">{settingsResource.error}<button className="text-button" onClick={() => setRevision(r => r + 1)}>Try again</button></div>}
@@ -162,9 +175,9 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
         {route === 'settings' && <SettingsView settings={settings} onSaved={message => saved(message)} />}
       </>}
     </Shell>
-    {adding && settings && <QuickAdd settings={settings} today={today} initial={adding.kind} onClose={() => setAdding(undefined)} onSaved={saved} />}
+    {adding && settings && <QuickAdd settings={settings} today={today} initial={adding.kind} kinds={adding.kinds} onClose={() => setAdding(undefined)} onSaved={saved} />}
     {editor && settings && <RecordEditor initialModule={editor.module} item={editor.item} settings={settings} onClose={() => setEditor(undefined)} onSaved={saved} />}
     {paying && settings && <PayDialog bill={paying} today={today} budgetEnabled={enabled.includes('budget')} onClose={() => setPaying(undefined)} onPaid={saved} />}
     {deleting && <Dialog title="Delete this?" pending={busy} onClose={() => { setDeleting(undefined); setMutationError(''); }}><p className="dialog-lead">“{titleOf(deleting.item)}” will be permanently deleted.</p>{mutationError && <p className="error" role="alert">{mutationError}</p>}<div className="dialog-actions"><button className="button secondary" disabled={busy} onClick={() => { setDeleting(undefined); setMutationError(''); }}>Keep it</button><button className="button danger" disabled={busy} onClick={remove}>{busy ? 'Deleting…' : 'Delete'}</button></div></Dialog>}
-  </CategoriesProvider>;
+  </PageAddContext.Provider></CategoriesProvider>;
 }

@@ -5,6 +5,7 @@ import type { MealPlanEntry, Recipe } from '../../shared/api/contracts';
 import { addDays, dateLabel, mealNames, weekdayLabel, weekStart } from '../../shared/domain';
 import { useResource } from '../../shared/hooks/useResource';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
+import { usePageAdd } from '../../shared/ui/pageAdd';
 import { GroceryPreviewDialog } from './GroceryPreviewDialog';
 import { MealEditor, RecipeEditor } from './editors';
 
@@ -25,8 +26,14 @@ export default function MealsView({ revision, today, onChanged }: { revision: nu
   function done(message: string) { setEditing(undefined); setLocal(r => r + 1); onChanged(message); }
   const toggle = (id: string) => setUnselected(s => { const next = new Set(s); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const recipeList = recipes.data?.items || [];
+  // A meal needs a recipe, so with none saved yet the Add button starts a recipe instead.
+  const hasRecipes = recipeList.length > 0;
+  const planDay = today >= start && today <= days[6] ? today : start;
+  usePageAdd(useMemo(() => hasRecipes
+    ? { label: 'Plan a meal', run: () => setEditing({ kind: 'meal', day: planDay }) }
+    : { label: 'Add recipe', run: () => setEditing({ kind: 'recipe' }) }, [hasRecipes, planDay]));
   return <section aria-labelledby="view-title">
-    <header className="page-head split"><h1 id="view-title" className="page-title">Meals</h1><button className="button secondary small" disabled={!recipeList.length} onClick={() => setEditing({ kind: 'meal', day: today >= start && today <= days[6] ? today : start })}><Plus size={16} />Plan a meal</button></header>
+    <header className="page-head"><h1 id="view-title" className="page-title">Meals</h1></header>
     <div className="week-toolbar"><div className="month-nav"><button className="icon-button" aria-label="Previous week" onClick={() => setStart(s => addDays(s, -7))}><ArrowLeft size={18} /></button><h2 aria-live="polite">{dateLabel(days[0])} – {dateLabel(days[6])}</h2><button className="icon-button" aria-label="Next week" onClick={() => setStart(s => addDays(s, 7))}><ArrowRight size={18} /></button>{start !== weekStart(today) && <button className="text-button" onClick={() => setStart(weekStart(today))}>This week</button>}</div>
       <button className="button primary small" disabled={!selected.length} onClick={() => setEditing({ kind: 'preview', entryIds: selected })}><ShoppingBasket size={16} />Make grocery list{selected.length ? ' (' + selected.length + ')' : ''}</button></div>
     {week.error && <div role="alert" className="error">{week.error}<button className="text-button" onClick={() => setLocal(r => r + 1)}>Try again</button></div>}

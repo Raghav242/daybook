@@ -24,7 +24,7 @@ export default function CalendarView({ revision, zone, onAdd, ...actions }: View
     return groups;
   }, {}));
   return <section aria-labelledby="view-title">
-    <PageHead title="Calendar" count={'Times in ' + zone} action={<button className="button secondary small" onClick={() => onAdd('calendar')}><Plus size={16} />Add event</button>} />
+    <PageHead title="Calendar" count={'Times in ' + zone} />
     <Filters label="Filter calendar" value={period} options={[['upcoming', 'Upcoming'], ['past', 'Past'], ['all', 'All']]} onChange={value => { setPeriod(value); setOffset(0); }} />
     {error && <div className="error" role="alert">{error}<button className="text-button" onClick={() => setRetry(r => r + 1)}>Try again</button></div>}
     {loading && !data && <p role="status" className="loading">Loading…</p>}
