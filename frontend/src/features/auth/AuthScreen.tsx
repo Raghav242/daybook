@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../../shared/api/client';
 import type { User } from '../../shared/api/contracts';
+import logo from '../../assets/brand/logo.png';
 
 export function AuthScreen({ onSignedIn, message }: {onSignedIn: (user: User) => void; message: string}) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -17,7 +18,7 @@ export function AuthScreen({ onSignedIn, message }: {onSignedIn: (user: User) =>
     finally { setPending(false); }
   }
   return <main className="auth-shell"><section className="auth-card" aria-labelledby="auth-title">
-    <p className="brand">Daybook</p>
+    <img className="auth-logo" src={logo} alt="Daybook" width={560} height={134} />
     <h1 id="auth-title" className="page-title">{mode === 'login' ? 'Sign in' : 'Create your account'}</h1>
     {message && <p role="status" className="form-hint">{message}</p>}
     <form onSubmit={submit}><fieldset disabled={pending}>

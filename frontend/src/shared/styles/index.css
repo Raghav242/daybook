@@ -502,7 +502,7 @@ dialog::backdrop { background: rgba(30, 30, 34, .36); }
 /* Sign in */
 .auth-shell { min-height: 100dvh; display: grid; place-items: center; padding: max(24px, var(--safe-top)) 16px max(24px, var(--safe-bottom)); }
 .auth-card { width: min(100%, 400px); }
-.auth-card .brand { margin-bottom: 28px; }
+.auth-logo { display: block; width: 220px; max-width: 100%; height: auto; margin-bottom: 28px; }
 .auth-card .page-title { font-size: 30px; margin-bottom: 20px; }
 .auth-card fieldset { display: grid; gap: 14px; }
 .auth-card [role="status"] { margin-bottom: 14px; }
