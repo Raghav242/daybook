@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BookOpen, CalendarDays, ChevronDown, CircleUserRound, Coins, Plus, SquareCheckBig } from 'lucide-react';
 import type { FeatureModule, User } from '../shared/api/contracts';
+import logo from '../assets/brand/logo.png';
 import { routeTitles, tabOf, tabRoutes, type Route, type Tab } from './routes';
 
 const WIDE = '(min-width: 960px)';
@@ -25,14 +26,9 @@ const tabs: { tab: Tab; label: string; icon: typeof CalendarDays }[] = [
   { tab: 'library', label: 'Library', icon: BookOpen },
 ];
 
-function Brand({ stacked = false }: { stacked?: boolean }) {
-  return <a href="#today" className={'brand' + (stacked ? ' stacked' : '')}>
-    <svg className="brand-mark" viewBox="0 0 40 28" width="40" height="28" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
-      <path d="M20 6.5C16 3.6 10.4 3 4 3.6v18.6c6.4-.6 12 .1 16 2.9 4-2.8 9.6-3.5 16-2.9V3.6C29.6 3 24 3.6 20 6.5Z" />
-      <path d="M20 6.5v18.6M2 7v17.4c7-.7 13 0 18 3.1 5-3.1 11-3.8 18-3.1V7" />
-    </svg>
-    <span>Daybook</span>
-  </a>;
+/** The Daybook logo, the same one shown on the sign-in screen. It links to Today. */
+function Brand() {
+  return <a href="#today" className="brand"><img className="brand-logo" src={logo} alt="Daybook" width={560} height={134} /></a>;
 }
 
 /** The one Add action. Its label names what it adds on the current page. */
@@ -55,7 +51,7 @@ export function Shell({ route, user, enabled, busy, onLogout, addButton, childre
   return <div className={'shell ' + (wide ? 'wide' : 'narrow')}>
     <a className="skip-link" href="#main-content">Skip to content</a>
     {wide ? <aside className="sidebar">
-      <Brand stacked />
+      <Brand />
       {addButton}
       <nav aria-label="Main"><ul className="nav-list">{visible.map(({ tab, label, icon: Icon }) => {
         const children = tab === 'plan' || tab === 'money' ? tabRoutes(tab, enabled) : [];

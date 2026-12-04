@@ -58,10 +58,8 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .skip-link:focus { top: calc(8px + var(--safe-top)); }
 
 /* Type */
-.brand { display: inline-flex; align-items: center; gap: 8px; min-height: var(--target); font-family: var(--serif); font-size: 23px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
-.brand-mark { flex: none; width: 34px; height: auto; color: var(--ink); }
-.brand.stacked { flex-direction: column; gap: 2px; font-size: 30px; line-height: 1.1; }
-.brand.stacked .brand-mark { width: 46px; }
+.brand { display: inline-flex; align-items: center; min-height: var(--target); border-radius: 6px; }
+.brand-logo { display: block; width: 168px; height: auto; }
 .page-head { margin: 4px 0 20px; }
 .page-head.split { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .page-head.split > div { min-width: 0; }
@@ -99,7 +97,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 /* Shell: wide */
 .shell.wide { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100dvh; }
 .sidebar { position: sticky; top: 0; height: 100dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; padding: 28px 14px 14px; border-right: 1px solid var(--line); background: var(--bg); }
-.sidebar .brand { align-self: center; }
+.sidebar .brand { align-self: center; margin-top: 4px; }
 .sidebar .add-button { width: 100%; }
 .nav-list { display: grid; gap: 4px; }
 .nav-row { display: flex; align-items: center; gap: 2px; }
@@ -124,8 +122,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 /* Shell: narrow (phones and small tablets) */
 .shell.narrow { min-height: 100dvh; }
 .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: calc(56px + var(--safe-top)); padding: var(--safe-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); background: rgba(248, 243, 234, .97); border-bottom: 1px solid var(--line); }
-.topbar .brand { font-size: 21px; }
-.topbar .brand-mark { width: 30px; }
+.topbar .brand-logo { width: 124px; }
 .shell.narrow .content { padding: 16px max(16px, env(safe-area-inset-right)) calc(var(--tabbar) + var(--safe-bottom) + 96px) max(16px, env(safe-area-inset-left)); }
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); padding: 0 env(safe-area-inset-right) var(--safe-bottom) env(safe-area-inset-left); }
 .tabbar ul { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: var(--tabbar); }
