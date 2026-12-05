@@ -18,6 +18,7 @@ from app.modules.budget.schemas import (
     IncomeOutput,
     Summary,
     TransactionPage,
+    YearSummary,
 )
 from app.modules.budget.service import BudgetService, parse_month
 from app.modules.categories.routes import get_service as get_categories
@@ -57,6 +58,15 @@ def summary(
 ):
     """Income, recorded spending against budgets, and unpaid bills shown separately."""
     return service.summary(parse_month(month))
+
+
+@router.get("/budget/year", response_model=YearSummary)
+def year(
+    year: int | None = Query(None, ge=1900, le=9999),
+    service: BudgetService = Depends(get_service),
+):
+    """Spending and income for each month of a year, per currency. Defaults to this year."""
+    return service.year(year)
 
 
 @router.get("/transactions", response_model=TransactionPage)

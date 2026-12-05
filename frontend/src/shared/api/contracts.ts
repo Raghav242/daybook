@@ -52,6 +52,12 @@ export interface CategoryLine { category_id: string; category: string; currency:
  *  `net` is recorded income minus recorded expenses for the month, not a balance. */
 export interface CurrencyTotal { currency: string; income: string; spent: string; net: string; budgeted: string; budgeted_spent: string; remaining: string; unbudgeted: string }
 export interface ExpectedBills { currency: string; amount: string; count: number }
+/** One month of one currency's year. */
+export interface MonthFigures { month: string; spent: string; income: string; net: string }
+export interface CategorySpend { category_id: string; category: string; spent: string }
+/** One currency's calendar year: always twelve months, January first; categories biggest first. */
+export interface YearCurrency { currency: string; spent: string; income: string; net: string; months: MonthFigures[]; categories: CategorySpend[] }
+export interface YearSummary { year: number; today: string; currencies: YearCurrency[] }
 export interface BudgetSummary { month: string; month_end: string; today: string; categories: CategoryLine[]; totals: CurrencyTotal[]; expected_bills: ExpectedBills[]; unpaid_bills: Bill[] }
 
 export interface Dashboard {

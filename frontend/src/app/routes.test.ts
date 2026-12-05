@@ -8,6 +8,7 @@ test('every page has a deep link and earlier addresses still work', () => {
   expect(parseRoute('#dashboard', all)).toBe('today');
   expect(parseRoute('#budget', all)).toBe('money');
   expect(parseRoute('#transactions', all)).toBe('transactions');
+  expect(parseRoute('#insights', all)).toBe('insights');
   expect(parseRoute('#/calendar', all)).toBe('calendar');
   expect(parseRoute('#settings', all)).toBe('settings');
   expect(parseRoute('#nothing-here', all)).toBe('today');
@@ -15,7 +16,7 @@ test('every page has a deep link and earlier addresses still work', () => {
 
 test('sections group pages into four tabs and skip disabled modules', () => {
   expect(tabRoutes('plan', all)).toEqual(['tasks', 'calendar', 'meals', 'groceries']);
-  expect(tabRoutes('money', all)).toEqual(['money', 'transactions', 'budgets', 'bills']);
+  expect(tabRoutes('money', all)).toEqual(['money', 'transactions', 'insights', 'budgets', 'bills']);
   expect(tabRoutes('money', ['bills'])).toEqual(['bills']);
   expect(tabRoutes('plan', ['budget'])).toEqual([]);
   expect(parseRoute('#plan', ['groceries', 'meals'])).toBe('meals');

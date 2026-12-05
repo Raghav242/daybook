@@ -1,4 +1,4 @@
-import type { AuthSession, Bill, Budget, BudgetInput, BudgetSummary, Category, CategoryScope, Dashboard, DashboardDay, Expense, ExpenseInput, GroceryAdditionItem, GroceryAdditionResult, GroceryPreview, Income, IncomeInput, MealPlanEntry, MealPlanInput, Module, Page, PayInput, Recipe, RecipeInput, RecordInput, Records, RepeatingModule, Series, SeriesInputs, Settings, Transaction, TransactionKind } from './contracts';
+import type { AuthSession, Bill, Budget, BudgetInput, BudgetSummary, Category, CategoryScope, Dashboard, DashboardDay, Expense, ExpenseInput, GroceryAdditionItem, GroceryAdditionResult, GroceryPreview, Income, IncomeInput, MealPlanEntry, MealPlanInput, Module, Page, PayInput, Recipe, RecipeInput, RecordInput, Records, RepeatingModule, Series, SeriesInputs, Settings, Transaction, TransactionKind, YearSummary } from './contracts';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 let csrfToken = '';
@@ -83,6 +83,7 @@ export const api = {
     request<GroceryAdditionResult>('/meal-plan/grocery-additions', { method: 'POST', body: JSON.stringify({ request_id: requestId, entry_ids: entryIds, items }) }),
 
   budgetSummary: (month: string, signal?: AbortSignal) => request<BudgetSummary>('/budget/summary?month=' + month, { signal }),
+  budgetYear: (year: number, signal?: AbortSignal) => request<YearSummary>('/budget/year?year=' + year, { signal }),
   expenses: (month: string, offset = 0, signal?: AbortSignal) => request<Page<Expense>>('/expenses?' + new URLSearchParams({ month, offset: String(offset), limit: '25' }), { signal }),
   saveExpense: (value: ExpenseInput, id?: string) => request<Expense>('/expenses' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: JSON.stringify(value) }),
   deleteExpense: (id: string) => request<void>('/expenses/' + id, { method: 'DELETE' }),

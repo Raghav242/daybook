@@ -132,3 +132,33 @@ class Summary(BaseModel):
     totals: list[CurrencyTotal]
     expected_bills: list[ExpectedBills]
     unpaid_bills: list[BillOutput]
+
+
+class MonthFigures(BaseModel):
+    month: str
+    spent: Decimal
+    income: Decimal
+    net: Decimal
+
+
+class CategorySpend(BaseModel):
+    category_id: UUID
+    category: str
+    spent: Decimal
+
+
+class YearCurrency(BaseModel):
+    """One currency's year. ``months`` always has twelve entries, January first."""
+
+    currency: str
+    spent: Decimal
+    income: Decimal
+    net: Decimal
+    months: list[MonthFigures]
+    categories: list[CategorySpend]
+
+
+class YearSummary(BaseModel):
+    year: int
+    today: date
+    currencies: list[YearCurrency]

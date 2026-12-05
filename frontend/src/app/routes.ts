@@ -1,19 +1,19 @@
 import type { FeatureModule } from '../shared/api/contracts';
 
 /** Every page has its own hash, so links and reloads land on the same place. */
-export type Route = 'today' | 'tasks' | 'calendar' | 'meals' | 'groceries' | 'money' | 'transactions' | 'budgets' | 'bills' | 'library' | 'settings';
+export type Route = 'today' | 'tasks' | 'calendar' | 'meals' | 'groceries' | 'money' | 'transactions' | 'insights' | 'budgets' | 'bills' | 'library' | 'settings';
 export type Tab = 'today' | 'plan' | 'money' | 'library';
 
 export const planRoutes = ['tasks', 'calendar', 'meals', 'groceries'] as const;
-export const moneyRoutes = ['money', 'transactions', 'budgets', 'bills'] as const;
+export const moneyRoutes = ['money', 'transactions', 'insights', 'budgets', 'bills'] as const;
 export const routeTitles: Record<Route, string> = {
   today: 'Today', tasks: 'Tasks', calendar: 'Calendar', meals: 'Meals', groceries: 'Groceries',
-  money: 'Overview', transactions: 'Transactions', budgets: 'Budgets', bills: 'Bills', library: 'Library', settings: 'Settings',
+  money: 'Overview', transactions: 'Transactions', insights: 'Insights', budgets: 'Budgets', bills: 'Bills', library: 'Library', settings: 'Settings',
 };
 /** Module that must be enabled for a page to show. */
 export const routeModule: Partial<Record<Route, FeatureModule>> = {
   tasks: 'tasks', calendar: 'calendar', meals: 'meals', groceries: 'groceries',
-  money: 'budget', transactions: 'budget', budgets: 'budget', bills: 'bills',
+  money: 'budget', transactions: 'budget', insights: 'budget', budgets: 'budget', bills: 'bills',
 };
 // Earlier addresses keep working.
 const aliases: Record<string, Route | Tab> = { '': 'today', dashboard: 'today', overview: 'money', budget: 'money', expenses: 'transactions', income: 'transactions', plan: 'plan', documents: 'library' };

@@ -21,7 +21,7 @@ test('phones get four labeled bottom tabs, section links and one Add button', ()
   expect(tabs.map(t => t.getAttribute('href'))).toEqual(['#today', '#tasks', '#money', '#library']);
   expect(screen.getByRole('link', {name: 'Money'})).toHaveAttribute('aria-current', 'page');
   const sections = within(screen.getByRole('navigation', {name: 'Money sections'})).getAllByRole('link');
-  expect(sections.map(s => s.textContent)).toEqual(['Overview', 'Transactions', 'Budgets', 'Bills']);
+  expect(sections.map(s => s.textContent)).toEqual(['Overview', 'Transactions', 'Insights', 'Budgets', 'Bills']);
   expect(within(screen.getByRole('navigation', {name: 'Money sections'})).getByRole('link', {name: 'Budgets'})).toHaveAttribute('aria-current', 'page');
   expect(screen.getAllByRole('button', {name: 'Add'})).toHaveLength(1);
 });
@@ -60,5 +60,5 @@ test('desktop shows sub-pages only for the active section; others expand on requ
   expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await userEvent.setup().click(toggle);
   expect(within(main).getByRole('button', {name: 'Hide Money pages'})).toHaveAttribute('aria-expanded', 'true');
-  expect(within(main).getAllByRole('link').map(l => l.textContent)).toEqual(['Today', 'Plan', 'Tasks', 'Calendar', 'Meals', 'Groceries', 'Money', 'Overview', 'Transactions', 'Budgets', 'Bills', 'Library']);
+  expect(within(main).getAllByRole('link').map(l => l.textContent)).toEqual(['Today', 'Plan', 'Tasks', 'Calendar', 'Meals', 'Groceries', 'Money', 'Overview', 'Transactions', 'Insights', 'Budgets', 'Bills', 'Library']);
 });

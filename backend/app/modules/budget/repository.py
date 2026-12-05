@@ -138,6 +138,32 @@ class BudgetRepository:
             .group_by(Income.currency)
         ).all()
 
+    def daily_totals(self, first: date, last: date):
+        """Recorded spending and income per (day, currency) for a date range.
+
+        Grouping by day keeps the query portable across SQLite and PostgreSQL; callers bucket
+        the (at most a year of) rows into months.
+        """
+        spent = self.session.execute(
+            select(Expense.spent_on, Expense.currency, func.sum(Expense.amount))
+            .where(
+                Expense.user_id == self.user_id,
+                Expense.spent_on >= first,
+                Expense.spent_on <= last,
+            )
+            .group_by(Expense.spent_on, Expense.currency)
+        ).all()
+        income = self.session.execute(
+            select(Income.received_on, Income.currency, func.sum(Income.amount))
+            .where(
+                Income.user_id == self.user_id,
+                Income.received_on >= first,
+                Income.received_on <= last,
+            )
+            .group_by(Income.received_on, Income.currency)
+        ).all()
+        return spent, income
+
     def expected_bills(self, first: date, last: date):
         unpaid = (
             Bill.user_id == self.user_id,

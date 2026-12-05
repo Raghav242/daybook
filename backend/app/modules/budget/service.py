@@ -139,6 +139,55 @@ class BudgetService:
             unpaid_bills=bills,
         )
 
+    def year(self, year: int | None = None, today: date | None = None):
+        """Month-by-month spending and income for one calendar year, per currency."""
+        today = today or self.today()
+        year = year or today.year
+        first, last = date(year, 1, 1), date(year, 12, 31)
+        spent_rows, income_rows = self.repository.daily_totals(first, last)
+        currencies: dict[str, dict] = {}
+
+        def entry(currency):
+            return currencies.setdefault(currency, dict(spent=[ZERO] * 12, income=[ZERO] * 12))
+
+        for day, currency, amount in spent_rows:
+            entry(currency)["spent"][day.month - 1] += money(amount)
+        for day, currency, amount in income_rows:
+            entry(currency)["income"][day.month - 1] += money(amount)
+        top: dict[str, list[dict]] = {}
+        for category_id, currency, name, amount in self.repository.spending(first, last):
+            top.setdefault(currency, []).append(
+                dict(category_id=category_id, category=name, spent=money(amount))
+            )
+        result = []
+        for currency in sorted(currencies):
+            figures = currencies[currency]
+            months = [
+                dict(
+                    month=f"{year}-{index + 1:02d}",
+                    spent=spent,
+                    income=income,
+                    net=income - spent,
+                )
+                for index, (spent, income) in enumerate(zip(figures["spent"], figures["income"]))
+            ]
+            spent_total = sum(figures["spent"], ZERO)
+            income_total = sum(figures["income"], ZERO)
+            categories = sorted(
+                top.get(currency, []), key=lambda c: (-c["spent"], c["category"].casefold())
+            )
+            result.append(
+                dict(
+                    currency=currency,
+                    spent=spent_total,
+                    income=income_total,
+                    net=income_total - spent_total,
+                    months=months,
+                    categories=categories,
+                )
+            )
+        return dict(year=year, today=today, currencies=result)
+
     def transactions(self, kind: str, offset: int, limit: int, month: date | None):
         first, last = month_bounds(month or self.today())
         return self.repository.transactions(kind, offset, limit, first, last)

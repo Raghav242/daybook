@@ -17,6 +17,7 @@ import SettingsView from '../features/settings';
 import MealsView from '../features/meals';
 import LibraryView from '../features/library';
 import { BudgetsView, MoneyOverview, TransactionsView } from '../features/money';
+import { InsightsView } from '../features/money/Insights';
 import { PayDialog } from '../features/bills/PayDialog';
 import { QuickAdd } from '../features/capture/QuickAdd';
 import { entryKinds, type EntryKind } from '../features/capture/kinds';
@@ -173,6 +174,7 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
         {route === 'meals' && <MealsView revision={revision} today={today} onChanged={saved} />}
         {route === 'money' && <MoneyOverview {...moneyProps} />}
         {route === 'transactions' && <TransactionsView {...moneyProps} />}
+        {route === 'insights' && <InsightsView {...moneyProps} />}
         {route === 'budgets' && <BudgetsView {...moneyProps} />}
         {route === 'library' && <LibraryView />}
         {route === 'settings' && <SettingsView settings={settings} onSaved={message => saved(message)} />}
