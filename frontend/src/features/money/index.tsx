@@ -10,8 +10,10 @@ import { Dialog } from '../../shared/ui/Dialog';
 import { Filters, PageHead, Pagination } from '../../shared/ui/RecordsView';
 import { usePageAdd } from '../../shared/ui/pageAdd';
 import type { EntryKind } from '../capture/kinds';
+import { CategoryFilter } from './CategoryFilter';
 import { SpendingSplit } from './SpendingSplit';
 import { TransactionEditor } from './TransactionForm';
+import { useTransactionCategories } from './transactionCategories';
 
 export interface MoneyProps { revision: number; today: string; currency: string; month: string; onMonth: (month: string) => void; onAdd: (kind?: EntryKind) => void; onChanged: (message?: string) => void }
 
@@ -107,9 +109,15 @@ export function TransactionsView({ revision, today, currency, month, onMonth, on
   const [local, setLocal] = useState(0);
   const [editing, setEditing] = useState<Transaction>();
   const [deleting, setDeleting] = useState<Transaction>();
-  const load = useCallback((signal: AbortSignal) => api.transactions(month, kind, offset, signal), [month, kind, offset]);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const groups = useTransactionCategories(kind);
+  // Only categories that can appear under the current kind narrow the list; the rest wait for it to change back.
+  const offered = groups.flatMap(g => g.options.map(c => c.id));
+  const key = chosen.filter(id => offered.includes(id)).join(',');
+  const categories = useMemo(() => key ? key.split(',') : [], [key]);
+  const load = useCallback((signal: AbortSignal) => api.transactions(month, kind, offset, categories, signal), [month, kind, offset, categories]);
   const page = useResource(load, revision + local);
-  useEffect(() => { setOffset(0); }, [month, kind]);
+  useEffect(() => { setOffset(0); }, [month, kind, key]);
   useEffect(() => { const data = page.data; if (data && offset > 0 && offset >= data.total) setOffset(Math.max(0, Math.floor((data.total - 1) / 25) * 25)); }, [page.data, offset]);
   function done(message?: string) { setEditing(undefined); setDeleting(undefined); setLocal(r => r + 1); onChanged(message); }
   const label = (t: Transaction) => t.note || t.category;
@@ -117,6 +125,7 @@ export function TransactionsView({ revision, today, currency, month, onMonth, on
     <PageHead title="Transactions" />
     <MonthNav month={month} today={today} onMonth={onMonth} />
     <Filters label="Show" value={kind} options={[['all', 'All'], ['expense', 'Expenses'], ['income', 'Income']]} onChange={setKind} />
+    <CategoryFilter groups={groups} selected={categories} onChange={setChosen} />
     {page.error && <div role="alert" className="error">{page.error}<button className="text-button" onClick={() => setLocal(r => r + 1)}>Try again</button></div>}
     {page.loading && !page.data && <p role="status" className="loading">Loading…</p>}
     {page.data && (page.data.items.length ? <ul className="rows" aria-busy={page.loading}>{page.data.items.map(t => <li key={t.kind + t.id} className={'row transaction ' + t.kind}>
@@ -124,7 +133,7 @@ export function TransactionsView({ revision, today, currency, month, onMonth, on
       <div className="row-copy"><button className="row-title" onClick={() => setEditing(t)}>{label(t)}</button><span className="row-meta">{t.kind === 'income' ? 'Income' : 'Expense'}{t.note ? ' · ' + t.category : ''}{t.bill_id ? ' · From a paid bill' : ''}</span></div>
       <span className="row-amount">{t.kind === 'income' ? signedMoney(t.amount, t.currency) : money(t.amount, t.currency)}</span>
       <div className="row-actions"><button className="icon-button" aria-label={'Edit ' + label(t)} onClick={() => setEditing(t)}><Pencil size={16} /></button><button className="icon-button" aria-label={'Delete ' + label(t)} onClick={() => setDeleting(t)}><Trash2 size={16} /></button></div>
-    </li>)}</ul> : <div className="empty"><p>No {kind === 'all' ? 'transactions' : kind === 'income' ? 'income' : 'expenses'} in {monthLabel(month)}.</p></div>)}
+    </li>)}</ul> : <div className="empty"><p>No {kind === 'all' ? 'transactions' : kind === 'income' ? 'income' : 'expenses'}{categories.length ? (categories.length === 1 ? ' in this category' : ' in these categories') : ''} in {monthLabel(month)}.</p>{categories.length > 0 && <button className="text-button" onClick={() => setChosen([])}>Show all categories</button>}</div>)}
     {page.data && <Pagination offset={offset} total={page.data.total} loading={page.loading} onChange={setOffset} />}
     {editing && <TransactionEditor kind={editing.kind} record={asRecord(editing)} today={today} currency={currency} onClose={() => setEditing(undefined)} onSaved={done} />}
     {deleting && <ConfirmDialog title={deleting.kind === 'income' ? 'Delete this income?' : 'Delete this expense?'}

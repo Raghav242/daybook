@@ -188,9 +188,16 @@ class BudgetService:
             )
         return dict(year=year, today=today, currencies=result)
 
-    def transactions(self, kind: str, offset: int, limit: int, month: date | None):
+    def transactions(
+        self,
+        kind: str,
+        offset: int,
+        limit: int,
+        month: date | None,
+        categories: list[UUID] | None = None,
+    ):
         first, last = month_bounds(month or self.today())
-        return self.repository.transactions(kind, offset, limit, first, last)
+        return self.repository.transactions(kind, offset, limit, first, last, categories or [])
 
     # Expenses
     def list_expenses(self, offset: int, limit: int, month: date | None):

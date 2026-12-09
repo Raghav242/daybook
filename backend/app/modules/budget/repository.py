@@ -36,10 +36,21 @@ class BudgetRepository:
         order = (Income.received_on.desc(), Income.id)
         return self._page(Income, order, offset, limit, *_month(Income.received_on, first, last))
 
-    def transactions(self, kind: str, offset: int, limit: int, first: date, last: date):
-        """Expenses and income in one date-ordered page; amounts keep their own sign rules."""
+    def transactions(
+        self,
+        kind: str,
+        offset: int,
+        limit: int,
+        first: date,
+        last: date,
+        categories: tuple[UUID, ...] | list[UUID] = (),
+    ):
+        """Expenses and income in one date-ordered page; amounts keep their own sign rules.
+
+        With `categories`, only rows in one of them are kept."""
 
         def rows(model, label, day, bill):
+            chosen = (model.category_id.in_(categories),) if categories else ()
             return (
                 select(
                     literal(label).label("kind"),
@@ -56,7 +67,7 @@ class BudgetRepository:
                     Category,
                     (Category.id == model.category_id) & (Category.user_id == model.user_id),
                 )
-                .where(model.user_id == self.user_id, day >= first, day <= last)
+                .where(model.user_id == self.user_id, day >= first, day <= last, *chosen)
             )
 
         parts = []

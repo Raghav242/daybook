@@ -57,10 +57,40 @@ test('transactions combine expenses and income, filter by kind, and confirm befo
   expect(screen.getByText('+$1,200.00')).toBeInTheDocument();
   await user.click(screen.getByRole('button', {name: 'Income'}));
   await waitFor(() => expect(screen.queryByText('Lunch')).not.toBeInTheDocument());
-  expect(load).toHaveBeenLastCalledWith('2026-11', 'income', 0, expect.anything());
+  expect(load).toHaveBeenLastCalledWith('2026-11', 'income', 0, [], expect.anything());
   await user.click(screen.getByRole('button', {name: 'Delete Salary'}));
   expect(remove).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', {name: 'Delete'}));
   await waitFor(() => expect(remove).toHaveBeenCalledWith('i1'));
   expect(props.onChanged).toHaveBeenCalledWith('Income deleted.');
+});
+
+test('transactions narrow to one or more chosen categories', async () => {
+  const items: Transaction[] = [
+    {kind: 'expense', id: 'x1', amount: '14.50', currency: 'USD', category_id: 'expense:Dining', category: 'Dining', date: '2026-11-22', note: 'Lunch', bill_id: null},
+    {kind: 'expense', id: 'x2', amount: '900.00', currency: 'USD', category_id: 'expense:Housing', category: 'Housing', date: '2026-11-01', note: 'Rent', bill_id: null},
+    {kind: 'income', id: 'i1', amount: '1200.00', currency: 'USD', category_id: 'income:Salary', category: 'Salary', date: '2026-11-15', note: 'Paycheck', bill_id: null},
+  ];
+  const load = vi.spyOn(api, 'transactions').mockImplementation(async (_month, kind, _offset, categories = []) => {
+    const list = items.filter(t => (kind === 'all' || t.kind === kind) && (!categories.length || categories.includes(t.category_id)));
+    return {items: list, total: list.length, offset: 0, limit: 25};
+  });
+  renderWithCategories(<TransactionsView {...props} />);
+  const user = userEvent.setup();
+  expect(await screen.findByText('Rent')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', {name: /Filter by category/}));
+  await user.click(screen.getByRole('checkbox', {name: 'Dining'}));
+  await waitFor(() => expect(screen.queryByText('Rent')).not.toBeInTheDocument());
+  expect(screen.queryByText('Paycheck')).not.toBeInTheDocument();
+  expect(load).toHaveBeenLastCalledWith('2026-11', 'all', 0, ['expense:Dining'], expect.anything());
+  await user.click(screen.getByRole('checkbox', {name: 'Salary'}));
+  expect(await screen.findByText('Paycheck')).toBeInTheDocument();
+  expect(screen.getByText('Lunch')).toBeInTheDocument();
+  expect(screen.getByRole('button', {name: /Filter by category: Dining, Salary/})).toBeInTheDocument();
+  // Switching to income keeps only the income choice; expense categories are no longer offered.
+  await user.click(screen.getByRole('button', {name: 'Income'}));
+  await waitFor(() => expect(load).toHaveBeenLastCalledWith('2026-11', 'income', 0, ['income:Salary'], expect.anything()));
+  expect(screen.queryByRole('checkbox', {name: 'Dining'})).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', {name: 'Clear'}));
+  await waitFor(() => expect(load).toHaveBeenLastCalledWith('2026-11', 'income', 0, [], expect.anything()));
 });

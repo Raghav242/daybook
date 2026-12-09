@@ -125,6 +125,36 @@ def test_transactions_combine_and_filter_expenses_and_income(client):
     assert client.get("/api/transactions", params={"kind": "transfer"}).status_code == 422
 
 
+def test_transactions_filter_by_one_or_more_categories(client):
+    salary = category_id(client, "income", "Salary")
+    dining = category_id(client, "expense", "Dining")
+    housing = category_id(client, "expense", "Housing")
+    income(client, "500.00", "USD", salary, "2026-05-02")
+    for day, category in [("2026-05-01", dining), ("2026-05-03", housing), ("2026-05-04", dining)]:
+        client.post(
+            "/api/expenses",
+            json={"amount": "9.99", "currency": "USD", "category_id": category, "spent_on": day},
+        )
+
+    def categories(kind="all", *chosen):
+        response = client.get(
+            "/api/transactions",
+            params=[("month", "2026-05"), ("kind", kind)] + [("category", c) for c in chosen],
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["total"] == len(body["items"])
+        return sorted(t["category"] for t in body["items"])
+
+    assert categories("all") == ["Dining", "Dining", "Housing", "Salary"]
+    assert categories("all", dining) == ["Dining", "Dining"]
+    assert categories("all", dining, salary) == ["Dining", "Dining", "Salary"]
+    assert categories("income", dining) == []
+    assert categories("expense", housing, salary) == ["Housing"]
+    bad = client.get("/api/transactions", params={"category": "not-a-uuid"})
+    assert bad.status_code == 422
+
+
 def test_income_is_isolated_between_accounts(raw_client):
     alice_user = authenticate(raw_client, "Alice")
     salary = category_id(raw_client, "income", "Salary")

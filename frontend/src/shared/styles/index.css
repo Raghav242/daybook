@@ -196,6 +196,16 @@ button.row-title:focus-visible::after { outline: 2px solid var(--accent); outlin
 .segmented { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; margin: 0 0 16px; background: var(--fill); border-radius: 10px; }
 .segmented button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; color: var(--ink-2); font-size: 14px; font-weight: 500; }
 .segmented button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(37, 38, 42, .1); font-weight: 600; }
+.category-filter { margin: -8px 0 14px; }
+.category-filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.filter-toggle { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; max-width: 100%; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 500; }
+.filter-toggle.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.filter-toggle svg { flex: none; transition: transform .15s; }
+.filter-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.category-filter-panel { display: grid; gap: 8px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.category-filter-panel .category-chips { gap: 6px; align-items: center; }
+.category-filter-panel .category-chips legend { margin-bottom: 4px; font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.category-filter-panel .category-chips .kind-chip { min-height: 28px; padding: 0 10px; font-size: 13px; }
 .month-nav { display: flex; align-items: center; gap: 4px; margin: 0 0 16px -8px; flex-wrap: wrap; }
 .month-nav h2 { font-family: var(--serif); font-weight: 500; font-size: 21px; min-width: 9ch; text-align: center; }
 .pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; color: var(--muted); font-size: 14px; }

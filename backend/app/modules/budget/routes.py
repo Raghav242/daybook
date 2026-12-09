@@ -73,12 +73,15 @@ def year(
 def transactions(
     month: str | None = Query(None, pattern=MONTH),
     kind: Literal["all", "expense", "income"] = "all",
+    category: list[UUID] = Query([], max_length=200),
     offset: int = Query(0, ge=0),
     limit: int = Query(25, ge=1, le=100),
     service: BudgetService = Depends(get_service),
 ):
-    """Expenses and income for one month, newest first. Defaults to the current month."""
-    return service.transactions(kind, offset, limit, parse_month(month))
+    """Expenses and income for one month, newest first. Defaults to the current month.
+
+    Repeat `category` to keep only rows in any of those categories."""
+    return service.transactions(kind, offset, limit, parse_month(month), category)
 
 
 @router.get("/expenses", response_model=ExpensePage)
