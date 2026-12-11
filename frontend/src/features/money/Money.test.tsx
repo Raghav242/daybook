@@ -31,7 +31,11 @@ test('the overview shows income, expenses and net per currency, with bills kept 
   expect(within(list).getByText('$1,200.00')).toBeInTheDocument();
   expect(within(list).getByText('$74.50')).toBeInTheDocument();
   expect(within(list).getByText('+$1,125.50')).toBeInTheDocument();
-  expect(screen.getByText(/It is not a bank balance/)).toBeInTheDocument();
+  expect(screen.queryByText(/It is not a bank balance/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', {name: 'About net cash flow'}));
+  expect(screen.getByRole('note')).toHaveTextContent(/It is not a bank balance/);
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('note')).not.toBeInTheDocument();
   expect(screen.getByText(/1 unpaid bill · \$54.99 · not counted as spending/)).toBeInTheDocument();
   expect(screen.getByText('$54.50 of $40.00 · $14.50 over')).toBeInTheDocument();
   expect(screen.getByRole('meter', {name: 'Dining budget used'})).toBeInTheDocument();

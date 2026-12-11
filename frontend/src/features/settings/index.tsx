@@ -3,6 +3,7 @@ import { api } from '../../shared/api/client';
 import type { Category, CategoryScope, FeatureModule, Settings } from '../../shared/api/contracts';
 import { useCategories } from '../../shared/useCategories';
 import { featureNames } from '../../shared/domain';
+import { InfoTip } from '../../shared/ui/InfoTip';
 import { Filters } from '../../shared/ui/RecordsView';
 import { CalendarSources } from '../calendar/Sources';
 
@@ -58,8 +59,7 @@ function CategoryManager() {
   }
   const sorted = [...all].sort((a, b) => Number(a.archived) - Number(b.archived));
   return <section aria-labelledby="categories-title" className="category-manager">
-    <h2 id="categories-title" className="section-title">Categories</h2>
-    <p className="form-hint">Expenses and budgets share one list. Archiving keeps a category on existing records but stops offering it for new ones.</p>
+    <div className="title-with-info"><h2 id="categories-title" className="section-title">Categories</h2><InfoTip label="About categories">Expenses and budgets share one list. Archiving keeps a category on existing records but stops offering it for new ones.</InfoTip></div>
     <Filters label="Category list" value={scope} options={scopes} onChange={value => { setScope(value); setMessage(''); setFailure(''); }} />
     {error && <p role="alert" className="error">{error}</p>}
     {loading && <p role="status" className="loading">Loading…</p>}

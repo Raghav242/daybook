@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarRange, Flame, Receipt, Tag, Wallet } from 'lucide-react';
 import { api } from '../../shared/api/client';
 import type { YearCurrency } from '../../shared/api/contracts';
 import { money, signedMoney } from '../../shared/domain';
 import { useResource } from '../../shared/hooks/useResource';
+import { InfoTip } from '../../shared/ui/InfoTip';
 import { Filters, PageHead } from '../../shared/ui/RecordsView';
 import { useCategories } from '../../shared/useCategories';
 import type { MoneyProps } from '.';
@@ -22,11 +23,11 @@ function YearFigures({ data, year, today }: { data: YearCurrency; year: number; 
   const stats = yearStats(data, year, today);
   const c = data.currency;
   return <dl className="figures insight-figures">
-    <div><dt>Spent in {year}</dt><dd>{money(data.spent, c)}</dd></div>
-    <div><dt>Income in {year}</dt><dd>{money(data.income, c)}</dd><span className={'figure-meta' + (Number(data.net) < 0 ? ' warn-text' : '')}>Net {signedMoney(data.net, c)}</span></div>
-    <div><dt>Average spent a month</dt><dd>{stats.average === null ? '—' : money(String(stats.average), c)}</dd></div>
-    <div><dt>Biggest month</dt><dd>{stats.biggest ? longMonth(stats.biggest.month) : '—'}</dd>{stats.biggest && <span className="figure-meta">{money(String(stats.biggest.spent), c)} spent</span>}</div>
-    <div><dt>Top category</dt><dd className="figure-name">{stats.top?.category ?? '—'}</dd>{stats.top && <span className="figure-meta">{money(String(stats.top.spent), c)} · {Math.round(stats.top.spent / Number(data.spent) * 100)}%</span>}</div>
+    <div className="figure-expense"><dt><span className="figure-icon" aria-hidden="true"><Receipt size={15} /></span>Spent in {year}</dt><dd>{money(data.spent, c)}</dd></div>
+    <div className="figure-income"><dt><span className="figure-icon" aria-hidden="true"><Wallet size={15} /></span>Income in {year}</dt><dd>{money(data.income, c)}</dd><span className={'figure-meta' + (Number(data.net) < 0 ? ' warn-text' : '')}>Net {signedMoney(data.net, c)}</span></div>
+    <div className="figure-sky"><dt><span className="figure-icon" aria-hidden="true"><CalendarRange size={15} /></span>Average spent a month</dt><dd>{stats.average === null ? '—' : money(String(stats.average), c)}</dd></div>
+    <div className="figure-expense"><dt><span className="figure-icon" aria-hidden="true"><Flame size={15} /></span>Biggest month</dt><dd>{stats.biggest ? longMonth(stats.biggest.month) : '—'}</dd>{stats.biggest && <span className="figure-meta">{money(String(stats.biggest.spent), c)} spent</span>}</div>
+    <div className="figure-sky"><dt><span className="figure-icon" aria-hidden="true"><Tag size={15} /></span>Top category</dt><dd className="figure-name">{stats.top?.category ?? '—'}</dd>{stats.top && <span className="figure-meta">{money(String(stats.top.spent), c)} · {Math.round(stats.top.spent / Number(data.spent) * 100)}%</span>}</div>
   </dl>;
 }
 
@@ -180,7 +181,7 @@ export function InsightsView({ revision, today, currency, onMonth }: MoneyProps)
   const data = s?.currencies.find(c => c.currency === shown);
   function open(month: string) { onMonth(month); window.location.hash = 'transactions'; }
   return <section aria-labelledby="view-title">
-    <PageHead title="Insights" count="Your spending and income across the year" />
+    <PageHead title="Insights" count="Your spending and income across the year" info={<InfoTip label="About these figures">Recorded expenses and income only; unpaid bills are not counted. Savings so far adds up each month’s net from January; it is not a bank balance. Currencies are shown separately, never converted. Select a month on the chart to see its transactions.</InfoTip>} />
     <YearNav year={year} current={current} onYear={setYear} />
     {summary.error && <div role="alert" className="error">{summary.error}</div>}
     {summary.loading && !s && <p role="status" className="loading">Adding up the year…</p>}
@@ -191,7 +192,6 @@ export function InsightsView({ revision, today, currency, onMonth }: MoneyProps)
       <FlowChart data={data} year={year} today={today} onOpen={open} />
       <CategoryAverages data={data} year={year} today={today} />
       <SummaryTable data={data} year={year} today={today} />
-      <p className="form-hint">Recorded expenses and income only; unpaid bills are not counted. Savings so far adds up each month’s net from January; it is not a bank balance. Currencies are shown separately, never converted. Select a month on the chart to see its transactions.</p>
     </div>}
   </section>;
 }

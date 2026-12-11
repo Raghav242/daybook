@@ -4,6 +4,7 @@ import { api } from '../../shared/api/client';
 import type { CalendarSource } from '../../shared/api/contracts';
 import { syncedLabel } from '../../shared/domain';
 import { useResource } from '../../shared/hooks/useResource';
+import { InfoTip } from '../../shared/ui/InfoTip';
 
 /** Subscribe to other calendars by their iCal address, sync them, and remove them. */
 export function CalendarSources({ onChanged }: { onChanged: (message?: string) => void }) {
@@ -31,8 +32,7 @@ export function CalendarSources({ onChanged }: { onChanged: (message?: string) =
     });
   }
   return <section aria-labelledby="sources-title" className="category-manager">
-    <h2 id="sources-title" className="section-title">Synced calendars</h2>
-    <p className="form-hint">Bring in events and to-dos from Google Calendar, Outlook, Apple iCloud or any app that offers an iCal (ICS) link. Events appear in Calendar and to-dos in Tasks. They refresh every half hour while Daybook is open, and changes made in the other calendar show up here.</p>
+    <div className="title-with-info"><h2 id="sources-title" className="section-title">Synced calendars</h2><InfoTip label="About synced calendars">Bring in events and to-dos from Google Calendar, Outlook, Apple iCloud or any app that offers an iCal (ICS) link. Events appear in Calendar and to-dos in Tasks. They refresh every half hour while Daybook is open, and changes made in the other calendar show up here.</InfoTip></div>
     <details className="form-hint sources-help"><summary>Where do I find the link?</summary><ul>
       <li><strong>Google Calendar:</strong> Settings → choose the calendar → Integrate calendar → <em>Secret address in iCal format</em>.</li>
       <li><strong>Outlook:</strong> Settings → Calendar → Shared calendars → Publish a calendar → copy the <em>ICS</em> link.</li>

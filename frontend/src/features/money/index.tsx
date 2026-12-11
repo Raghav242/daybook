@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUpRight, Pencil, Plus, Scale, Trash2 } from 'lucide-react';
 import { api } from '../../shared/api/client';
 import type { Budget, BudgetSummary, CategoryLine, Expense, Income, Transaction, TransactionKind } from '../../shared/api/contracts';
 import { CategorySelect } from '../../shared/categories';
@@ -7,6 +7,7 @@ import { dateLabel, money, monthLabel, shiftMonth, signedMoney } from '../../sha
 import { useResource } from '../../shared/hooks/useResource';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { Dialog } from '../../shared/ui/Dialog';
+import { InfoTip } from '../../shared/ui/InfoTip';
 import { Filters, PageHead, Pagination } from '../../shared/ui/RecordsView';
 import { usePageAdd } from '../../shared/ui/pageAdd';
 import type { EntryKind } from '../capture/kinds';
@@ -46,6 +47,14 @@ function BudgetMeter({ line }: { line: CategoryLine }) {
   return <div className={'meter' + (over ? ' over' : ratio >= 0.85 ? ' near' : '')} role="meter" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={Math.min(spent, limit)} aria-label={line.category + ' budget used'}><span style={{ width: ratio * 100 + '%' }} /></div>;
 }
 
+/** One plain line under net cash flow: how much of the income was kept, or how far spending ran ahead. */
+function netNote(income: string, net: string, currency: string) {
+  const inc = Number(income), n = Number(net);
+  if (n < 0) return money(String(-n), currency) + ' more out than in';
+  if (n === 0) return 'Even so far';
+  return inc > 0 ? 'Kept ' + Math.round(n / inc * 100) + '% of income' : 'Ahead this month';
+}
+
 function remainingLabel(line: CategoryLine) {
   if (line.remaining === null) return money(line.spent, line.currency) + ' spent · no budget';
   const remaining = Number(line.remaining);
@@ -72,11 +81,10 @@ export function MoneyOverview({ revision, today, currency, month, onMonth, onAdd
     {s && currencies.length > 0 && <div aria-busy={summary.loading}>
       {currencies.length > 1 && <Filters label="Currency" value={shown} options={currencies.map(c => [c, c])} onChange={setChosen} />}
       <dl className="figures">
-        <div><dt>Income received</dt><dd>{money(total?.income || '0', shown)}</dd></div>
-        <div><dt>Expenses recorded</dt><dd>{money(total?.spent || '0', shown)}</dd></div>
-        <div className={Number(total?.net || 0) < 0 ? 'negative' : ''}><dt>Net cash flow</dt><dd>{signedMoney(total?.net || '0', shown)}</dd></div>
+        <div className="figure-income"><dt><span className="figure-icon" aria-hidden="true"><ArrowDownLeft size={15} /></span>Income received</dt><dd>{money(total?.income || '0', shown)}</dd></div>
+        <div className="figure-expense"><dt><span className="figure-icon" aria-hidden="true"><ArrowUpRight size={15} /></span>Expenses recorded</dt><dd>{money(total?.spent || '0', shown)}</dd></div>
+        <div className={'figure-net' + (Number(total?.net || 0) < 0 ? ' negative' : '')}><dt><span className="figure-icon" aria-hidden="true"><Scale size={15} /></span><span>Net cash flow<InfoTip label="About net cash flow">Net cash flow is recorded income minus recorded expenses for {monthLabel(month)}. It is not a bank balance.</InfoTip></span></dt><dd>{signedMoney(total?.net || '0', shown)}</dd><span className="figure-meta">{netNote(total?.income || '0', total?.net || '0', shown)}</span></div>
       </dl>
-      <p className="form-hint">Net cash flow is recorded income minus recorded expenses for {monthLabel(month)}. It is not a bank balance.</p>
       <SpendingSplit lines={lines} currency={shown} />
       <section aria-labelledby="due-title">
         <div className="section-head"><h2 id="due-title" className="section-title">Still due</h2><a className="view-all" href="#bills">Bills<ArrowRight size={14} aria-hidden="true" /></a></div>
@@ -154,7 +162,7 @@ export function BudgetsView({ revision, today, currency, month, onMonth, onChang
   const lineFor = (b: Budget) => summary.data?.categories.find(l => l.budget_id === b.id);
   usePageAdd(useMemo(() => ({ label: 'Add budget', run: () => setEditing({}) }), []));
   return <section aria-labelledby="view-title">
-    <PageHead title="Budgets" count="Monthly limits by expense category" />
+    <PageHead title="Budgets" count="Monthly limits by expense category" info={<InfoTip label="About budgets">Budgets apply to every month. Income never changes a budget, and amounts in different currencies are kept apart.</InfoTip>} />
     <MonthNav month={month} today={today} onMonth={onMonth} />
     {budgets.error && <div role="alert" className="error">{budgets.error}</div>}
     {budgets.loading && !budgets.data && <p role="status" className="loading">Loading…</p>}
@@ -163,7 +171,6 @@ export function BudgetsView({ revision, today, currency, month, onMonth, onChang
         <span className={'row-meta' + (over ? ' warn-text' : '')}>{line ? remainingLabel(line) : money(b.amount, b.currency) + ' each month'}</span>{line && <BudgetMeter line={line} />}</div>
       <div className="row-actions"><button className="icon-button" aria-label={'Edit ' + b.category + ' budget'} onClick={() => setEditing({ budget: b })}><Pencil size={16} /></button><button className="icon-button" aria-label={'Delete ' + b.category + ' budget'} onClick={() => setDeleting(b)}><Trash2 size={16} /></button></div>
     </li>; })}</ul> : <div className="empty"><p>No budgets yet. A budget is a standing monthly limit for one expense category.</p><button className="text-button" onClick={() => setEditing({})}><Plus size={15} />Add budget</button></div>)}
-    <p className="form-hint">Budgets apply to every month. Income never changes a budget, and amounts in different currencies are kept apart.</p>
     {editing && <BudgetEditor budget={editing.budget} currency={currency} onClose={() => setEditing(undefined)} onSaved={done} />}
     {deleting && <ConfirmDialog title="Remove this budget?" body={`The budget for “${deleting.category}” will be removed. Expenses are kept.`} action="Remove budget" onClose={() => setDeleting(undefined)} onConfirm={async () => { await api.deleteBudget(deleting.id); done('Budget removed.'); }} />}
   </section>;

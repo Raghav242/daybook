@@ -5,6 +5,7 @@ import type { Ingredient, Meal, MealPlanEntry, Recipe } from '../../shared/api/c
 import { CategorySelect } from '../../shared/categories';
 import { mealNames, quantity } from '../../shared/domain';
 import { Dialog } from '../../shared/ui/Dialog';
+import { InfoTip } from '../../shared/ui/InfoTip';
 
 const blank = (): Ingredient & { key: string } => ({ key: crypto.randomUUID(), name: '', quantity: '1', unit: '', category_id: null });
 
@@ -28,8 +29,7 @@ export function RecipeEditor({ recipe, onClose, onSaved }: { recipe?: Recipe; on
   return <Dialog title={recipe ? 'Edit recipe' : 'Add recipe'} onClose={onClose} pending={pending}>
     <form onSubmit={submit}><fieldset disabled={pending}>
       <div className="form-pair recipe-head"><label>Name<input name="name" required maxLength={200} defaultValue={recipe?.name} placeholder="e.g. Lentil soup" /></label><label>Serves<input name="servings" type="number" min="1" max="1000" step="1" required defaultValue={recipe?.servings || 4} /></label></div>
-      <p className="field-group-label">Ingredients</p>
-      <p className="form-hint">Quantities are for the servings above. Ingredients combine only when the name and unit match; units are never converted.</p>
+      <p className="field-group-label">Ingredients<InfoTip label="About ingredients">Quantities are for the servings above. Ingredients combine only when the name and unit match; units are never converted.</InfoTip></p>
       <ul className="ingredient-rows">{rows.map((row, index) => <li key={row.key}>
         <label><span className="visually-hidden">Ingredient {index + 1}</span><input value={row.name} maxLength={200} placeholder="Ingredient" onChange={e => change(row.key, 'name', e.target.value)} /></label>
         <label><span className="visually-hidden">Quantity {index + 1}</span><input type="number" min="0.001" step="0.001" value={row.quantity} required={Boolean(row.name.trim())} onChange={e => change(row.key, 'quantity', e.target.value)} /></label>

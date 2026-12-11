@@ -9,8 +9,8 @@ import { RecordRow, type RowActions } from './RecordRow';
 export type ViewProps = RowActions & { revision: number; zone: string; today?: string; onAdd: (module: Module) => void };
 
 /** Page title. Adding lives in the shell's Add button, which follows the current page. */
-export function PageHead({ title, count, action }: { title: string; count?: string; action?: ReactNode }) {
-  return <header className="page-head split"><div><h1 id="view-title" className="page-title">{title}</h1>{count && <p className="page-date">{count}</p>}</div>{action}</header>;
+export function PageHead({ title, count, info, action }: { title: string; count?: string; info?: ReactNode; action?: ReactNode }) {
+  return <header className="page-head split"><div><h1 id="view-title" className="page-title">{title}</h1>{count && <p className="page-date">{count}{info}</p>}</div>{action}</header>;
 }
 
 export function Pagination({ offset, total, loading, onChange }: { offset: number; total: number; loading: boolean; onChange: (offset: number) => void }) {
