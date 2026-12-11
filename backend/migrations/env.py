@@ -6,7 +6,7 @@ from app.infrastructure.migrations import migration_lock, migration_url
 from app.modules.auth.models import AuthRateLimit, AuthSession, User  # noqa: F401
 from app.modules.bills.models import Bill, BillSeries  # noqa: F401
 from app.modules.budget.models import Budget, Expense, Income  # noqa: F401
-from app.modules.calendar.models import CalendarEntry  # noqa: F401
+from app.modules.calendar.models import CalendarEntry, CalendarSource  # noqa: F401
 from app.modules.categories.models import Category  # noqa: F401
 from app.modules.groceries.models import Grocery  # noqa: F401
 from app.modules.meals.models import (  # noqa: F401

@@ -61,7 +61,7 @@ def test_concurrent_startups_migrate_exactly_once(engine):
     processes = [alembic("upgrade", "head") for _ in range(3)]
     outputs = [p.communicate(timeout=180)[0] for p in processes]
     assert [p.returncode for p in processes] == [0, 0, 0], outputs
-    assert head_revision(engine) == "0005"
+    assert head_revision(engine) == "0006"
     assert {"tasks", "users", "recipes", "income"} <= set(inspect(engine).get_table_names())
 
 

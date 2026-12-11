@@ -85,6 +85,12 @@ The shared native dialog provides modal semantics, focus confinement, initial fo
 
 Create returns 201, delete returns 204, missing records return 404, validation returns 422, and SQLAlchemy failures return 503. Error bodies use `{error: {code, message, details?}}`. Validation includes field paths; database details are logged server-side and never returned to the browser. Pydantic rejects unexpected write fields. Full PUT updates include the current status so editing preserves completion/purchase/payment state.
 
+### Synced calendars
+
+`calendar_sources` holds a user's subscriptions to external iCalendar (ICS) addresses; `backend/app/modules/calendar/{feeds,ics,sources}.py` fetch, parse and merge them. Synced events and to-dos are ordinary `calendar` and `tasks` rows carrying `source_id` (a same-owner composite foreign key) and `external_id` (SHA-256 of the feed UID, plus the original start for occurrences of repeating events), unique per source, so a re-sync updates rows in place instead of duplicating them. Repeating events are expanded from 90 days back to 400 days ahead. Synced events are read-only through the API (409); synced tasks keep title, notes and due date from the feed, while completion, priority and category stay editable and survive re-syncs. Removing a source deletes its rows only.
+
+Sync is request-driven, with no background worker: when the app opens and every 15 minutes, the client calls `POST /api/calendar-sources/sync?stale=true`, which refetches only sources older than 30 minutes. Fetching user-supplied URLs is guarded against SSRF: http(s) only, no credentials in the URL, every resolved address must be globally routable (loopback, private, link-local/metadata and IPv4-mapped forms are refused), the connection is pinned to the vetted IP with SNI and certificate checks against the original host, redirects are re-validated, and responses are capped at 5 MB and 15 s. The subscription address is a read secret and is never returned by the API, only its host.
+
 Health is process liveness, not a database readiness claim. OpenAPI is available at `/docs`. List endpoints accept offset/limit plus feature status filters; calendar accepts all/upcoming/past. Settings is an account-scoped GET/PUT. Dashboard is a read-only composite resource.
 
 ## Deferred provider seams

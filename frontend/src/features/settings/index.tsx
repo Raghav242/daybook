@@ -4,6 +4,7 @@ import type { Category, CategoryScope, FeatureModule, Settings } from '../../sha
 import { useCategories } from '../../shared/useCategories';
 import { featureNames } from '../../shared/domain';
 import { Filters } from '../../shared/ui/RecordsView';
+import { CalendarSources } from '../calendar/Sources';
 
 export default function SettingsView({ settings, onSaved }: { settings: Settings; onSaved: (message?: string) => void }) {
   const [value, setValue] = useState(settings);
@@ -32,6 +33,7 @@ export default function SettingsView({ settings, onSaved }: { settings: Settings
       {error && <p role="alert" className="error">{error}</p>}
       <div className="form-actions"><button className="button primary" disabled={pending}>{pending ? 'Saving…' : 'Save settings'}</button></div>
     </form>
+    {(settings.enabled_modules.includes('calendar') || settings.enabled_modules.includes('tasks')) && <CalendarSources onChanged={onSaved} />}
     <CategoryManager />
   </section>;
 }

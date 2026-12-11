@@ -15,6 +15,9 @@ export function RecordRow({ module, item, zone, today, compact = false, onEdit, 
   if ('purchased' in item) parts = [[quantity(item.quantity), item.unit].filter(Boolean).join(' '), item.category || ''];
   if ('amount' in item) parts = [!done && item.due_date === today ? 'Due today' : (overdue ? 'Overdue · ' : done ? 'Was due ' : 'Due ') + dateLabel(item.due_date), item.expense_id ? 'Recorded as spending' : ''];
   const repeats = 'series_id' in item && Boolean(item.series_id);
+  // Synced items are deleted in the calendar they come from, not here.
+  const source = 'source' in item ? item.source : null;
+  if (source) parts.push('From ' + source);
   return <li className={'row' + (done ? ' done' : '') + (overdue ? ' overdue' : '')}>
     {module === 'calendar' ? <span className="status-dot" aria-hidden="true" />
       : <input className="check" type="checkbox" checked={done} disabled={busy} aria-label={'Mark ' + title + ' ' + (done ? 'not ' : '') + verb} onChange={() => onToggle(module, item)} />}
@@ -23,6 +26,6 @@ export function RecordRow({ module, item, zone, today, compact = false, onEdit, 
       <span className="row-meta">{repeats && <Repeat size={12} className="inline-icon" aria-label="Repeats" />}<span className={overdue ? 'warn-text' : undefined}>{parts.filter(Boolean).join(' · ')}</span></span>
     </div>
     {'amount' in item && <span className="row-amount">{money(item.amount, item.currency)}</span>}
-    {!compact && <div className="row-actions"><button className="icon-button" aria-label={'Edit ' + title} disabled={busy} onClick={() => onEdit(module, item)}><Pencil size={16} /></button><button className="icon-button" aria-label={'Delete ' + title} disabled={busy} onClick={() => onDelete(module, item)}><Trash2 size={16} /></button></div>}
+    {!compact && <div className="row-actions"><button className="icon-button" aria-label={'Edit ' + title} disabled={busy} onClick={() => onEdit(module, item)}><Pencil size={16} /></button>{!source && <button className="icon-button" aria-label={'Delete ' + title} disabled={busy} onClick={() => onDelete(module, item)}><Trash2 size={16} /></button>}</div>}
   </li>;
 }

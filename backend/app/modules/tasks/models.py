@@ -17,6 +17,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.infrastructure.database import Base
 from app.infrastructure.types import UTCDateTime
+from app.modules.calendar.models import source_constraints, source_name
 from app.modules.categories.models import category_name, category_owner_key
 
 
@@ -74,6 +75,7 @@ class Task(Base):
             name="fk_tasks_series_owner",
         ),
         category_owner_key("tasks"),
+        *source_constraints("tasks"),
     )
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
@@ -87,7 +89,11 @@ class Task(Base):
     # Set only by recurrence generation; read-only through the API.
     series_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, index=True)
     occurrence_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Set only by calendar sync (to-dos from a subscribed calendar); read-only through the API.
+    source_id: Mapped[UUID | None] = mapped_column(Uuid, nullable=True, index=True)
+    external_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 TaskSeries.category = category_name(TaskSeries)
 Task.category = category_name(Task)
+Task.source = source_name(Task)

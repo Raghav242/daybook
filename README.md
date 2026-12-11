@@ -7,7 +7,7 @@ Daybook is a hosted organizer for everyday life. Each person signs up for their 
 The app has four sections:
 
 - **Today**: the selected day's agenda, open tasks, bills due, planned meals and a money preview.
-- **Plan**: tasks (with repeats), calendar events, a meal planner and recipes that turn into grocery lists.
+- **Plan**: tasks (with repeats), calendar events, a meal planner and recipes that turn into grocery lists. Other calendars (Google, Outlook, iCloud or any iCal/ICS link) can be synced in, bringing their events into Calendar and their to-dos into Tasks.
 - **Money**: transactions, monthly budgets, bills (one-off or recurring) and year-over-year insights.
 - **Library**: shared category lists and settings.
 

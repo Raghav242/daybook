@@ -1,4 +1,4 @@
-import type { AuthSession, Bill, Budget, BudgetInput, BudgetSummary, Category, CategoryScope, Dashboard, DashboardDay, Expense, ExpenseInput, GroceryAdditionItem, GroceryAdditionResult, GroceryPreview, Income, IncomeInput, MealPlanEntry, MealPlanInput, Module, Page, PayInput, Recipe, RecipeInput, RecordInput, Records, RepeatingModule, Series, SeriesInputs, Settings, Transaction, TransactionKind, YearSummary } from './contracts';
+import type { AuthSession, Bill, Budget, BudgetInput, BudgetSummary, CalendarSource, Category, CategoryScope, Dashboard, DashboardDay, Expense, ExpenseInput, GroceryAdditionItem, GroceryAdditionResult, GroceryPreview, Income, IncomeInput, MealPlanEntry, MealPlanInput, Module, Page, PayInput, Recipe, RecipeInput, RecordInput, Records, RepeatingModule, Series, SeriesInputs, Settings, SyncResult, Transaction, TransactionKind, YearSummary } from './contracts';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 let csrfToken = '';
@@ -96,6 +96,14 @@ export const api = {
   budgets: (signal?: AbortSignal) => request<Budget[]>('/budgets', { signal }),
   saveBudget: (value: BudgetInput, id?: string) => request<Budget>('/budgets' + (id ? '/' + id : ''), { method: id ? 'PUT' : 'POST', body: JSON.stringify(value) }),
   deleteBudget: (id: string) => request<void>('/budgets/' + id, { method: 'DELETE' }),
+
+  // Synced calendars: subscriptions to other calendars' iCalendar (ICS) addresses.
+  calendarSources: (signal?: AbortSignal) => request<CalendarSource[]>('/calendar-sources', { signal }),
+  addCalendarSource: (name: string, url: string) => request<CalendarSource>('/calendar-sources', { method: 'POST', body: JSON.stringify({ name, url }) }),
+  syncCalendarSource: (id: string) => request<SyncResult>('/calendar-sources/' + id + '/sync', { method: 'POST' }),
+  /** With `staleOnly`, only calendars not synced in the last half hour are fetched. */
+  syncCalendars: (staleOnly = false) => request<SyncResult>('/calendar-sources/sync' + (staleOnly ? '?stale=true' : ''), { method: 'POST' }),
+  removeCalendarSource: (id: string) => request<void>('/calendar-sources/' + id, { method: 'DELETE' }),
 
   // One category list per scope. Archived categories are included and flagged.
   categories: (signal?: AbortSignal) => request<Category[]>('/categories', { signal }),

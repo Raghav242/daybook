@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from app.core.errors import NotFound
+from app.core.errors import Conflict, NotFound
 from app.modules.calendar.models import CalendarEntry
 from app.modules.calendar.repository import CalendarEntryRepository
 from app.modules.calendar.schemas import CalendarEntryInput
@@ -32,11 +32,21 @@ class CalendarEntryService:
             CalendarEntry(user_id=self.repository.user_id, **data.model_dump())
         )
 
-    def update(self, record_id: UUID, data: CalendarEntryInput):
+    def synced(self, record_id: UUID):
+        """A record that may be changed here: not one kept in step with a synced calendar."""
         record = self.get(record_id)
+        if record.source_id is not None:
+            raise Conflict(
+                f"This event comes from your synced calendar “{record.source}”. "
+                "Change or delete it there; it updates here on the next sync."
+            )
+        return record
+
+    def update(self, record_id: UUID, data: CalendarEntryInput):
+        record = self.synced(record_id)
         for key, value in data.model_dump().items():
             setattr(record, key, value)
         return self.repository.save(record)
 
     def delete(self, record_id: UUID):
-        self.repository.delete(self.get(record_id))
+        self.repository.delete(self.synced(record_id))

@@ -37,6 +37,11 @@ export function RecordForm({ module, item, day, settings, onCancel, onSaved, onP
     return () => controller.abort();
   }, [seriesId, scope, rule, module, repeating]);
   const recurringForm = repeating && repeat !== 'none' && (!item || scope === 'future');
+  // From a synced calendar: an event is read-only; a task keeps its title, notes and due
+  // date from the source, while completion, priority and category can change here.
+  const source = item && 'source' in item ? item.source : null;
+  const readOnly = Boolean(source) && module === 'calendar';
+  const lockedTask = Boolean(source) && module === 'tasks';
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -60,6 +65,7 @@ export function RecordForm({ module, item, day, settings, onCancel, onSaved, onP
       let value: RecordInput;
       switch (module) {
         case 'tasks':
+          if (lockedTask && task) { value = { title: task.title, notes: task.notes, due_date: task.due_date, due_at: task.due_at, category_id: categoryId, priority: (text('priority') || 'normal') as Task['priority'], completed: task.completed }; break; }
           value = { title: text('title'), notes: text('notes'), category_id: categoryId, priority: (text('priority') || 'normal') as Task['priority'], completed: task?.completed || false, due_date: deadline === 'date' ? text('due_date') : null, due_at: deadline === 'time' ? zonedInstant(text('due_at'), settings.timezone) : null };
           break;
         case 'calendar':
@@ -96,22 +102,23 @@ export function RecordForm({ module, item, day, settings, onCancel, onSaved, onP
   </>;
   const nameField = module === 'tasks' || module === 'calendar' ? 'title' : 'name';
   return <form onSubmit={submit} className="record-form">
+    {source && <p className="form-hint synced-note">{readOnly ? 'This event comes from your synced calendar “' + source + '”. Change it there; it updates here on the next sync.' : 'This task comes from your synced calendar “' + source + '”. Its title, notes and due date follow that calendar.'}</p>}
     {seriesId && <fieldset className="scope-choice" disabled={pending}><legend><Repeat size={14} aria-hidden="true" />{rule ? repeatLabel(rule) : 'Repeating ' + singular[module]}</legend>
       <label className="choice"><input type="radio" name="scope" checked={scope === 'this'} onChange={() => setScope('this')} />Only this occurrence</label>
       <label className="choice"><input type="radio" name="scope" checked={scope === 'future'} onChange={() => setScope('future')} />This and future occurrences</label>
     </fieldset>}
-    <fieldset disabled={pending || (scope === 'future' && !rule)} key={module}>
-      <label>{nameField === 'title' ? 'Title' : 'Name'}<input name={nameField} autoFocus required maxLength={200} defaultValue={item ? 'title' in item ? item.title : item.name : ''} placeholder={placeholders[module]} enterKeyHint="next" /></label>
+    <fieldset disabled={pending || readOnly || (scope === 'future' && !rule)} key={module}>
+      <label>{nameField === 'title' ? 'Title' : 'Name'}<input name={nameField} autoFocus required disabled={lockedTask} maxLength={200} defaultValue={item ? 'title' in item ? item.title : item.name : ''} placeholder={placeholders[module]} enterKeyHint="next" /></label>
       {module === 'tasks' && <>
         {recurringForm ? <label>{item ? 'From' : 'Starts on'}<input type="date" name="start_date" required defaultValue={dateDefault} /></label>
           : <div className="form-pair">
-            <label>Due<select value={deadline} onChange={e => setDeadline(e.target.value)}><option value="none">No date</option><option value="date">On a date</option><option value="time">At a time</option></select></label>
-            {deadline === 'date' && <label>Due date<input type="date" name="due_date" required defaultValue={task?.due_date || preset || ''} /></label>}
-            {deadline === 'time' && <label>Due at<input type="datetime-local" name="due_at" required defaultValue={task?.due_at ? localInput(task.due_at, settings.timezone) : ''} /></label>}
+            <label>Due<select disabled={lockedTask} value={deadline} onChange={e => setDeadline(e.target.value)}><option value="none">No date</option><option value="date">On a date</option><option value="time">At a time</option></select></label>
+            {deadline === 'date' && <label>Due date<input type="date" name="due_date" required disabled={lockedTask} defaultValue={task?.due_date || preset || ''} /></label>}
+            {deadline === 'time' && <label>Due at<input type="datetime-local" name="due_at" required disabled={lockedTask} defaultValue={task?.due_at ? localInput(task.due_at, settings.timezone) : ''} /></label>}
           </div>}
         <CategorySelect scope="task" label="Category" defaultValue={task?.category_id ?? null} />
         <MoreDetails open={Boolean(task?.notes || (task && task.priority !== 'normal'))} locked={recurringForm}>
-          <label>Notes<textarea name="notes" maxLength={10000} defaultValue={task?.notes} rows={3} /></label>
+          <label>Notes<textarea name="notes" disabled={lockedTask} maxLength={10000} defaultValue={task?.notes} rows={3} /></label>
           <label>Priority<select name="priority" defaultValue={task?.priority || 'normal'}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
           {repeatFields}
         </MoreDetails>
@@ -140,13 +147,14 @@ export function RecordForm({ module, item, day, settings, onCancel, onSaved, onP
     {scope === 'future' && <p className="form-hint">Earlier occurrences keep their details. Completed and paid occurrences are never changed.</p>}
     {error && <p className="error" role="alert">{error}</p>}
     {stopping && <div className="inline-confirm" role="group" aria-label="Stop repeating"><p>Upcoming open occurrences will be removed. Completed, paid and overdue items stay.</p><div><button type="button" className="button secondary" disabled={pending} onClick={() => setStopping(false)}>Keep repeating</button><button type="button" className="button danger" disabled={pending} onClick={stop}>Stop repeating</button></div></div>}
-    <div className="dialog-actions">{seriesId && !stopping && <button type="button" className="text-button stop-link" disabled={pending} onClick={() => setStopping(true)}>Stop repeating…</button>}<button type="button" className="button secondary" disabled={pending} onClick={onCancel}>Cancel</button><button className="button primary" disabled={pending || (scope === 'future' && !rule)}>{pending ? 'Saving…' : item ? 'Save changes' : 'Add ' + singular[module]}</button></div>
+    <div className="dialog-actions">{seriesId && !stopping && <button type="button" className="text-button stop-link" disabled={pending} onClick={() => setStopping(true)}>Stop repeating…</button>}<button type="button" className="button secondary" disabled={pending} onClick={onCancel}>{readOnly ? 'Close' : 'Cancel'}</button>{!readOnly && <button className="button primary" disabled={pending || (scope === 'future' && !rule)}>{pending ? 'Saving…' : item ? 'Save changes' : 'Add ' + singular[module]}</button>}</div>
   </form>;
 }
 
 export function RecordEditor({ initialModule, item, settings, onClose, onSaved }: { initialModule: Module; item?: RecordItem; settings: Settings; onClose: () => void; onSaved: (message?: string) => void }) {
   const [pending, setPending] = useState(false);
-  return <Dialog title={(item ? 'Edit ' : 'Add ') + singular[initialModule]} onClose={onClose} pending={pending}>
+  const synced = initialModule === 'calendar' && item && 'source' in item && item.source;
+  return <Dialog title={synced ? 'Synced event' : (item ? 'Edit ' : 'Add ') + singular[initialModule]} onClose={onClose} pending={pending}>
     <RecordForm module={initialModule} item={item} settings={settings} onCancel={onClose} onSaved={onSaved} onPendingChange={setPending} />
   </Dialog>;
 }

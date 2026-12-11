@@ -22,6 +22,9 @@ class TaskInput(Input):
     # but excluded from writes: series membership is only changed by the server.
     series_id: UUID | None = Field(default=None, exclude=True)
     occurrence_date: date | None = Field(default=None, exclude=True)
+    # Read-only link to the synced calendar a to-do came from; never written.
+    source_id: UUID | None = Field(default=None, exclude=True)
+    source: str | None = Field(default=None, exclude=True)
 
     @model_validator(mode="after")
     def deadline(self):
@@ -44,6 +47,8 @@ class TaskOutput(Output):
     completed: bool
     series_id: UUID | None = None
     occurrence_date: date | None = None
+    source_id: UUID | None = None
+    source: str | None = None
 
 
 class TaskSeriesInput(RecurrenceFields):

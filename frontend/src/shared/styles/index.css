@@ -637,3 +637,14 @@ dialog::backdrop { background: rgba(30, 30, 34, .36); }
 @media (hover: hover) and (min-width: 961px) {
   .rows .row:hover { background: var(--fill); box-shadow: -8px 0 0 var(--fill), 8px 0 0 var(--fill); }
 }
+
+/* Synced calendars */
+.sync-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: -4px 0 12px; }
+.sync-bar span { flex: 1 1 auto; }
+.sources-help { margin: 8px 0 12px; }
+.sources-help summary { cursor: pointer; color: var(--ink); }
+.sources-help ul { margin: 8px 0; padding-left: 18px; display: grid; gap: 4px; }
+.inline-confirm.full { flex-basis: 100%; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }

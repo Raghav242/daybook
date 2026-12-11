@@ -120,6 +120,17 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
   }, []);
   const enabled = settings?.enabled_modules || [];
+  const syncOn = enabled.includes('calendar') || enabled.includes('tasks');
+  // Keep synced calendars fresh while the app is open: on opening, then every quarter hour.
+  // The server skips calendars synced in the last half hour, so this stays cheap.
+  useEffect(() => {
+    if (!syncOn) return;
+    let active = true;
+    const sync = () => api.syncCalendars(true).then(result => { if (active && result.changed > 0) setRevision(r => r + 1); }).catch(() => {});
+    void sync();
+    const timer = setInterval(sync, 15 * 60000);
+    return () => { active = false; clearInterval(timer); };
+  }, [syncOn]);
   const route: Route = parseRoute(hash, enabled);
   useEffect(() => { document.title = routeTitles[route] + ' · Daybook'; }, [route]);
   function saved(message = 'Saved.') { setRevision(r => r + 1); setAdding(undefined); setEditor(undefined); setPaying(undefined); setNotice(message); setMutationError(''); }

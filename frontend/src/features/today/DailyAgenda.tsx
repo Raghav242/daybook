@@ -69,6 +69,7 @@ function Entry({ entry, onEdit, onToggle, busy }: RowActions & { entry: AgendaEn
       <span className="agenda-time">{time}</span>
       <div className="agenda-copy">
         <button className="row-title" onClick={() => edit('calendar', event)}>{event.title}</button>
+        {event.source && <span className="row-meta">From {event.source}</span>}
         {event.description && <span className="row-meta clamp">{event.description}</span>}
       </div>
     </li>;

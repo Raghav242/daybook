@@ -20,6 +20,7 @@ from app.modules.bills.routes import router as bills
 from app.modules.bills.routes import series_router as bill_series
 from app.modules.budget.routes import router as budget
 from app.modules.calendar.routes import router as calendar
+from app.modules.calendar.routes import sources_router as calendar_sources
 from app.modules.categories.routes import router as categories
 from app.modules.dashboard.routes import router as dashboard
 from app.modules.groceries.routes import router as groceries
@@ -43,6 +44,7 @@ for router in [
     tasks,
     task_series,
     calendar,
+    calendar_sources,
     groceries,
     bills,
     bill_series,

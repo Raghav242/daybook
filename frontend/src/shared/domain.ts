@@ -1,5 +1,6 @@
+import { formatDistanceToNow } from 'date-fns';
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
-import type { Bill, CalendarEntry, FeatureModule, Frequency, Meal, Module, RecordInput, RecordItem, Recurrence, Task } from './api/contracts';
+import type { Bill, CalendarEntry, CalendarSource, FeatureModule, Frequency, Meal, Module, RecordInput, RecordItem, Recurrence, Task } from './api/contracts';
 
 export const moduleNames: Record<Module, string> = { tasks: 'Tasks', calendar: 'Calendar', groceries: 'Groceries', bills: 'Bills' };
 export const featureNames: Record<FeatureModule, string> = { ...moduleNames, meals: 'Meals', budget: 'Money' };
@@ -38,7 +39,7 @@ export function isOverdue(item: Task | Bill, today: string) {
 export function toggleInput(item: RecordItem): RecordInput {
   const value = { ...item };
   delete (value as Partial<RecordItem>).id;
-  for (const key of ['series_id', 'occurrence_date', 'expense_id', 'category']) delete (value as Record<string, unknown>)[key];
+  for (const key of ['series_id', 'occurrence_date', 'expense_id', 'category', 'source_id', 'source']) delete (value as Record<string, unknown>)[key];
   if ('completed' in value) value.completed = !value.completed;
   if ('purchased' in value) value.purchased = !value.purchased;
   if ('paid' in value) value.paid = !value.paid;
@@ -68,4 +69,9 @@ export function repeatLabel(rule: Recurrence) {
   const [unit, every] = units[rule.frequency];
   const base = rule.interval === 1 ? every : 'Every ' + rule.interval + ' ' + unit + 's';
   return base + (rule.until_date ? ' until ' + dateLabel(rule.until_date) : '');
+}
+
+/** When a synced calendar was last synced, in words ("5 minutes ago"). */
+export function syncedLabel(source: CalendarSource) {
+  return source.last_synced_at ? formatDistanceToNow(new Date(source.last_synced_at), { addSuffix: true }) : 'never';
 }

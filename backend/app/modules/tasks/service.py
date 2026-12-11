@@ -1,11 +1,14 @@
 from uuid import UUID
 
-from app.core.errors import NotFound
+from app.core.errors import Conflict, NotFound
 from app.modules.categories.service import CategoryService
 from app.modules.recurrence.service import RecurrenceService
 from app.modules.tasks.models import Task
 from app.modules.tasks.repository import TaskRepository
 from app.modules.tasks.schemas import TaskInput
+
+# A synced to-do's own details; they follow the source calendar.
+SYNCED_FIELDS = ("title", "notes", "due_date", "due_at")
 
 
 class TaskService:
@@ -43,10 +46,25 @@ class TaskService:
         """Edit only this record. For a repeating task, later occurrences are unchanged."""
         record = self.get(record_id)
         self.categories.require("task", data.category_id, record.category_id, optional=True)
-        for key, value in data.model_dump().items():
+        values = data.model_dump()
+        if record.source_id is not None and any(
+            values[key] != getattr(record, key) for key in SYNCED_FIELDS
+        ):
+            raise Conflict(
+                f"This task comes from your synced calendar “{record.source}”. Change its "
+                "title, notes or due date there. Completion, priority and category can be "
+                "changed here."
+            )
+        for key, value in values.items():
             setattr(record, key, value)
         return self.repository.save(record)
 
     def delete(self, record_id: UUID):
         """Delete only this record; a repeating task does not regenerate it."""
-        self.repository.delete(self.get(record_id))
+        record = self.get(record_id)
+        if record.source_id is not None:
+            raise Conflict(
+                f"This task comes from your synced calendar “{record.source}”. Delete it "
+                "there, or remove the calendar in Settings."
+            )
+        self.repository.delete(record)

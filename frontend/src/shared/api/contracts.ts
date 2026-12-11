@@ -10,13 +10,19 @@ export interface Category { id: string; scope: CategoryScope; name: string; arch
 /** A category reference plus its read-only display name (ignored by the server on writes). */
 export interface Categorized { category_id: string | null; category?: string | null }
 
-export interface Task extends OccurrenceLink, Categorized { id: string; title: string; notes: string; due_date: string | null; due_at: string | null; priority: 'low' | 'normal' | 'high'; completed: boolean }
-export interface CalendarEntry { id: string; title: string; description: string; start: string; end: string; all_day: boolean; start_date: string | null; end_date: string | null }
+/** Read-only link to the synced calendar a record comes from (null for records made here). */
+export interface Synced { source_id?: string | null; source?: string | null }
+
+export interface Task extends OccurrenceLink, Categorized, Synced { id: string; title: string; notes: string; due_date: string | null; due_at: string | null; priority: 'low' | 'normal' | 'high'; completed: boolean }
+export interface CalendarEntry extends Synced { id: string; title: string; description: string; start: string; end: string; all_day: boolean; start_date: string | null; end_date: string | null }
 export interface Grocery extends Categorized { id: string; name: string; quantity: string; unit: string; purchased: boolean }
 export interface Bill extends OccurrenceLink { id: string; name: string; amount: string; currency: string; due_date: string; paid: boolean; expense_id?: string | null }
 export interface Records { tasks: Task; calendar: CalendarEntry; groceries: Grocery; bills: Bill }
 export type RecordItem = Records[Module];
 export type RecordInput = Omit<Task, 'id'> | Omit<CalendarEntry, 'id'> | Omit<Grocery, 'id'> | Omit<Bill, 'id'>;
+/** A subscribed external calendar. Its secret address is never returned, only its host. */
+export interface CalendarSource { id: string; name: string; host: string; last_synced_at: string | null; last_error: string; events: number; tasks: number }
+export interface SyncResult { changed: number; sources: CalendarSource[] }
 export interface Page<T> { items: T[]; total: number; offset: number; limit: number }
 export interface Settings { timezone: string; default_currency: string; enabled_modules: FeatureModule[] }
 
