@@ -13,9 +13,9 @@ export default function CalendarView({ revision, zone, onAdd, ...actions }: View
   const [period, setPeriod] = useState<'upcoming' | 'past' | 'all'>('upcoming');
   const [retry, setRetry] = useState(0);
   const load = useCallback((signal: AbortSignal) => api.list('calendar', offset, period, signal), [offset, period]);
-  const { data, loading, error } = useResource(load, revision + retry);
+  const { data, loading, error } = useResource(load, revision + retry, `list:calendar:${period}:${offset}`);
   const sourcesLoad = useCallback((signal: AbortSignal) => api.calendarSources(signal), []);
-  const sources = useResource(sourcesLoad, revision + retry);
+  const sources = useResource(sourcesLoad, revision + retry, 'calendar-sources');
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState('');
   async function syncAll() {

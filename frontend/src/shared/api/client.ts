@@ -1,4 +1,4 @@
-import type { AuthSession, Bill, Budget, BudgetInput, BudgetSummary, CalendarSource, Category, CategoryScope, Dashboard, DashboardDay, Expense, ExpenseInput, GroceryAdditionItem, GroceryAdditionResult, GroceryPreview, Income, IncomeInput, MealPlanEntry, MealPlanInput, Module, Page, PayInput, Recipe, RecipeInput, RecordInput, Records, RepeatingModule, Series, SeriesInputs, Settings, SyncResult, Transaction, TransactionKind, YearSummary } from './contracts';
+import type { AiStatus, AuthSession, ChatMessage, InsightState, Bill, Budget, BudgetInput, BudgetSummary, CalendarSource, Category, CategoryScope, Dashboard, DashboardDay, Expense, ExpenseInput, GroceryAdditionItem, GroceryAdditionResult, GroceryPreview, Income, IncomeInput, MealPlanEntry, MealPlanInput, Module, Page, PayInput, Recipe, RecipeInput, RecordInput, Records, RepeatingModule, Series, SeriesInputs, Settings, SyncResult, Transaction, TransactionKind, YearSummary } from './contracts';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 let csrfToken = '';
@@ -30,6 +30,46 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   return response.status === 204 ? undefined as T : response.json();
 }
+/**
+ * Ask the local AI a question. The reply streams in: `onDelta` receives each piece as it is
+ * written. Resolves when the answer is complete; rejects with the server's message on failure.
+ */
+async function askAi(messages: ChatMessage[], onDelta: (piece: string) => void, signal?: AbortSignal) {
+  let response: Response;
+  try {
+    response = await fetch(apiBase + '/ai/chat', {
+      method: 'POST', body: JSON.stringify({ messages }), signal, credentials: 'include', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    throw new Error('Could not reach Daybook. Check your connection and try again.');
+  }
+  if (!response.ok || !response.body) {
+    const body = await response.json().catch(() => ({}));
+    if (response.status === 401) { clearSession(); window.dispatchEvent(new Event('daybook:session-expired')); }
+    throw new ApiError(body.error?.message || 'The AI could not answer. Please try again.', response.status);
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  const handle = (line: string) => {
+    if (!line.trim()) return;
+    const part = JSON.parse(line) as { delta?: string; error?: string };
+    if (part.error) throw new ApiError(part.error, 503);
+    if (part.delta) onDelta(part.delta);
+  };
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split('\n');
+    buffer = lines.pop() || '';
+    lines.forEach(handle);
+  }
+  handle(buffer + decoder.decode());
+}
+
 async function authenticate(mode: 'login' | 'register', username: string, password: string) {
   const csrf = await request<{csrf_token: string}>('/auth/csrf');
   csrfToken = csrf.csrf_token;
@@ -104,6 +144,13 @@ export const api = {
   /** With `staleOnly`, only calendars not synced in the last half hour are fetched. */
   syncCalendars: (staleOnly = false) => request<SyncResult>('/calendar-sources/sync' + (staleOnly ? '?stale=true' : ''), { method: 'POST' }),
   removeCalendarSource: (id: string) => request<void>('/calendar-sources/' + id, { method: 'DELETE' }),
+
+  // AI insights from the local model. Reading insights never runs the model; generating does.
+  aiStatus: (signal?: AbortSignal) => request<AiStatus>('/ai/status', { signal }),
+  aiInsights: (signal?: AbortSignal) => request<InsightState>('/ai/insights', { signal }),
+  /** Without `force`, an insight that still matches the data is returned unchanged. */
+  generateInsights: (force = false, signal?: AbortSignal) => request<InsightState>('/ai/insights', { method: 'POST', body: JSON.stringify({ force }), signal }),
+  askAi,
 
   // One category list per scope. Archived categories are included and flagged.
   categories: (signal?: AbortSignal) => request<Category[]>('/categories', { signal }),

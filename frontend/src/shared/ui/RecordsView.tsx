@@ -27,7 +27,7 @@ export function RecordsView({ module, revision, zone, today, onAdd, ...actions }
   const [filter, setFilter] = useState<'' | 'false' | 'true'>(module === 'calendar' ? '' : 'false');
   const [retry, setRetry] = useState(0);
   const load = useCallback((signal: AbortSignal) => api.list(module, offset, filter, signal), [module, offset, filter]);
-  const { data, loading, error } = useResource(load, revision + retry);
+  const { data, loading, error } = useResource(load, revision + retry, `list:${module}:${filter}:${offset}`);
   useEffect(() => {
     if (data && offset > 0 && offset >= data.total)
       setOffset(Math.max(0, Math.floor((data.total - 1) / 25) * 25));

@@ -9,9 +9,23 @@ The app has four sections:
 - **Today**: the selected day's agenda, open tasks, bills due, planned meals and a money preview.
 - **Plan**: tasks (with repeats), calendar events, a meal planner and recipes that turn into grocery lists. Other calendars (Google, Outlook, iCloud or any iCal/ICS link) can be synced in, bringing their events into Calendar and their to-dos into Tasks.
 - **Money**: transactions, monthly budgets, bills (one-off or recurring) and year-over-year insights.
-- **Library**: shared category lists and settings.
+- **AI Insights**: daily spending insights and a chat that answers questions about your Daybook.
 
 A single **Add** action creates any record from anywhere. The app works on phones and desktops.
+
+## AI Insights
+
+The AI Insights page writes daily insights on your spending and answers questions in a chat, such as "how much did I spend on groceries this month?", "which month had my highest transport spending?" or "where can I cut back to save?". It also knows your tasks, events, meals and grocery list.
+
+- **Daily insights** are written automatically the first time you open the page and then kept. They are rewritten only when your money records change (or a new month starts), or when you choose **Generate insights**.
+- Every total, average and comparison is calculated by Daybook with exact decimals; the model only explains the figures.
+
+| Where | Provider and model | Settings |
+| ----- | ------------------ | -------- |
+| Your computer | [Ollama](https://ollama.com) with `llama3`; nothing leaves the machine | `ollama pull llama3`; `OLLAMA_URL` (default `http://localhost:11434`, `http://host.docker.internal:11434` in Docker); `OLLAMA_MODEL` |
+| Hosted app | [Groq](https://console.groq.com) free plan with `openai/gpt-oss-20b`; figures are sent to Groq to answer | `GROQ_API_KEY`; `GROQ_MODEL` |
+
+`AI_PROVIDER` picks one (`ollama` or `groq`); by default Groq is used when `GROQ_API_KEY` is set. Without a reachable model, the page says so and the rest of Daybook works normally. To fill a local account with realistic records for trying it out, run `python scripts/seed_sample_data.py`.
 
 ## Architecture
 
@@ -29,7 +43,7 @@ React feature views → typed API client → FastAPI routes
                        application services → repositories → PostgreSQL
 ```
 
-- Each backend feature lives in `backend/app/modules/<feature>` (auth, tasks, calendar, groceries, meals, bills, budget, categories, recurrence, dashboard, settings) and is split into routes, services and repositories.
+- Each backend feature lives in `backend/app/modules/<feature>` (auth, tasks, calendar, groceries, meals, bills, budget, categories, recurrence, dashboard, settings, ai) and is split into routes, services and repositories.
 - **Accounts:** every record belongs to one user. Every query filters by owner, and same-owner foreign keys enforce this in the database too. Passwords are hashed with Argon2id. Sessions use HttpOnly cookies with CSRF protection and rate-limited login.
 - **Money:** amounts are exact decimals, grouped by currency and never converted between currencies.
 - **Schema:** Alembic migrations are the only way the schema is created or changed. The backend runs them on startup.

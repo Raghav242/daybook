@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { BookOpen, CalendarDays, ChevronDown, CircleUserRound, Coins, Plus, SquareCheckBig } from 'lucide-react';
+import { CalendarDays, ChevronDown, CircleUserRound, Coins, Plus, Sparkles, SquareCheckBig } from 'lucide-react';
 import type { FeatureModule, User } from '../shared/api/contracts';
 import logo from '../assets/brand/logo.png';
 import { routeTitles, tabOf, tabRoutes, type Route, type Tab } from './routes';
@@ -23,7 +23,7 @@ const tabs: { tab: Tab; label: string; icon: typeof CalendarDays }[] = [
   { tab: 'today', label: 'Today', icon: CalendarDays },
   { tab: 'plan', label: 'Plan', icon: SquareCheckBig },
   { tab: 'money', label: 'Money', icon: Coins },
-  { tab: 'library', label: 'Library', icon: BookOpen },
+  { tab: 'ai', label: 'AI Insights', icon: Sparkles },
 ];
 
 /** The Daybook logo, the same one shown on the sign-in screen. It links to Today. */

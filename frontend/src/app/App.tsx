@@ -3,7 +3,7 @@ import { api, ApiError, clearSession } from '../shared/api/client';
 import type { Bill, Module, RecordItem, User } from '../shared/api/contracts';
 import { AuthScreen } from '../features/auth/AuthScreen';
 import { dayInMonth, titleOf, todayIn, toggleInput } from '../shared/domain';
-import { useResource } from '../shared/hooks/useResource';
+import { clearResourceCache, useResource } from '../shared/hooks/useResource';
 import { CategoriesProvider } from '../shared/categories';
 import { Dialog } from '../shared/ui/Dialog';
 import { RecordEditor } from '../shared/ui/RecordEditor';
@@ -15,7 +15,7 @@ import GroceriesView from '../features/groceries';
 import BillsView from '../features/bills';
 import SettingsView from '../features/settings';
 import MealsView from '../features/meals';
-import LibraryView from '../features/library';
+import AiInsightsView from '../features/ai';
 import { BudgetsView, MoneyOverview, TransactionsView } from '../features/money';
 import { InsightsView } from '../features/money/Insights';
 import { PayDialog } from '../features/bills/PayDialog';
@@ -47,19 +47,26 @@ export default function App() {
     return () => controller.abort();
   }, [checking]);
   useEffect(() => {
-    const expired = () => {sessionVersion.current++; setUser(null); setLoading(false); setRevision(r => r + 1); setMessage('Your session has ended. Sign in again to continue.');};
+    const expired = () => {sessionVersion.current++; clearResourceCache(); setUser(null); setLoading(false); setRevision(r => r + 1); setMessage('Your session has ended. Sign in again to continue.');};
     window.addEventListener('daybook:session-expired', expired);
     const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('daybook-account');
-    const recheck = () => {sessionVersion.current++; clearSession(); setUser(null); setLoading(true); setRevision(r => r + 1); setChecking(r => r + 1);};
+    const recheck = () => {sessionVersion.current++; clearSession(); clearResourceCache(); setUser(null); setLoading(true); setRevision(r => r + 1); setChecking(r => r + 1);};
     if (channel) channel.onmessage = event => {if (event.data?.sender !== tabId) recheck();};
-    // Revalidate after returning to this tab, including changes made in another tab.
-    // Browser password-manager dialogs can restore window focus. Preserve guest drafts/errors.
-    const focused = (event: FocusEvent) => {if (event.target === window && user) recheck();};
+    // On returning to this window, check the session quietly. The page is rebuilt only when the
+    // account changed (another tab signed out or in as someone else), never on a plain return,
+    // so switching windows doesn't reload Daybook. Browser password-manager dialogs can restore
+    // window focus too; guest drafts and errors are preserved because guests are not checked.
+    const focused = (event: FocusEvent) => {
+      if (event.target instanceof Node || !user) return;
+      const version = sessionVersion.current;
+      api.me().then(session => { if (version === sessionVersion.current && session.user.id !== user.id) recheck(); })
+        .catch(err => { if (version === sessionVersion.current && err instanceof ApiError && err.status === 401) expired(); });
+    };
     window.addEventListener('focus', focused);
     return () => {window.removeEventListener('daybook:session-expired', expired); window.removeEventListener('focus', focused); channel?.close();};
   }, [tabId, user]);
   function changed(next: User | null) {
-    sessionVersion.current++; setLoading(false); setUser(next); setRevision(r => r + 1); setMessage('');
+    sessionVersion.current++; clearResourceCache(); setLoading(false); setUser(next); setRevision(r => r + 1); setMessage('');
     if (typeof BroadcastChannel !== 'undefined') {const channel = new BroadcastChannel('daybook-account'); channel.postMessage({sender: tabId}); channel.close();}
   }
   if (loading) return <main className="auth-shell"><p role="status">Opening your Daybook…</p></main>;
@@ -72,7 +79,7 @@ export default function App() {
 /** `day` prefills the date of a task or event added from a chosen day on Today. */
 type Adding = { kind?: EntryKind; kinds?: EntryKind[]; day?: string };
 
-/** On a section page, Add offers only what belongs there. Today, Library and Settings offer everything. */
+/** On a section page, Add offers only what belongs there. Today, AI Insights and Settings offer everything. */
 const routeKinds: Partial<Record<Route, EntryKind[]>> = {
   tasks: ['tasks'], calendar: ['calendar'], groceries: ['groceries'], bills: ['bills'],
   money: ['expense', 'income'], transactions: ['expense', 'income'],
@@ -187,7 +194,7 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
         {route === 'transactions' && <TransactionsView {...moneyProps} />}
         {route === 'insights' && <InsightsView {...moneyProps} />}
         {route === 'budgets' && <BudgetsView {...moneyProps} />}
-        {route === 'library' && <LibraryView />}
+        {route === 'ai' && <AiInsightsView revision={revision} user={user} settings={settings} today={today} />}
         {route === 'settings' && <SettingsView settings={settings} onSaved={message => saved(message)} />}
       </>}
     </Shell>

@@ -85,3 +85,18 @@ export interface DashboardDay {
 
 export interface User { id: string; username: string }
 export interface AuthSession { user: User; csrf_token: string }
+
+// AI insights. Figures in `highlights` are computed by Daybook, not the model.
+/** `local`: the model runs on this machine (Ollama); otherwise it is hosted (Groq). */
+export interface AiStatus { available: boolean; model: string; provider: 'ollama' | 'groq'; local: boolean; message: string }
+export type InsightKind = 'good' | 'warning' | 'tip' | 'info';
+export interface InsightItem { title: string; detail: string; kind: InsightKind }
+export interface InsightHighlights {
+  currency: string; month: string; spent: string; last_month_same_point: string; change_pct: number | null;
+  top_category: { category: string; spent: string } | null; income: string; net: string; average_month: string;
+  over_budget: string[];
+}
+export interface Insight { summary: string; insights: InsightItem[]; tip: string; highlights: InsightHighlights | null; generated_at: string; model: string }
+/** `fresh` is false when money records changed after the insight was written. */
+export interface InsightState { insight: Insight | null; fresh: boolean; has_data: boolean }
+export interface ChatMessage { role: 'user' | 'assistant'; content: string }

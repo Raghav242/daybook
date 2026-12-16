@@ -141,3 +141,25 @@ test('duplicate registration preserves its error and draft after a browser dialo
   expect(screen.getByLabelText('Password')).toHaveValue('example-passphrase');
   expect(api.me).toHaveBeenCalledTimes(checks);
 });
+
+test('returning to the window keeps the page; only a changed account rebuilds it', async () => {
+  vi.mocked(api.me).mockResolvedValue({user: alice, csrf_token: 'csrf'});
+  vi.mocked(api.settings).mockResolvedValue(settings);
+  vi.mocked(api.dashboard).mockResolvedValue({due_today: [{id: 'a', title: 'Alice private record'}]} as unknown as Dashboard);
+  render(<App/>);
+  expect(await screen.findByText('Alice private record')).toBeInTheDocument();
+  const loads = vi.mocked(api.settings).mock.calls.length;
+  const checks = vi.mocked(api.me).mock.calls.length;
+  await act(async () => window.dispatchEvent(new FocusEvent('focus')));
+  await waitFor(() => expect(api.me).toHaveBeenCalledTimes(checks + 1));
+  // Same account: nothing reloads and the page never shows the opening screen.
+  expect(screen.getByText('Alice private record')).toBeInTheDocument();
+  expect(screen.queryByText('Opening your Daybook…')).not.toBeInTheDocument();
+  expect(api.settings).toHaveBeenCalledTimes(loads);
+  // Another tab signed in as someone else: the private tree is rebuilt for them.
+  vi.mocked(api.me).mockResolvedValue({user: bob, csrf_token: 'bob'});
+  vi.mocked(api.dashboard).mockResolvedValue({due_today: [{id: 'b', title: 'Bob record'}]} as unknown as Dashboard);
+  await act(async () => window.dispatchEvent(new FocusEvent('focus')));
+  expect(await screen.findByText('Bob record')).toBeInTheDocument();
+  expect(screen.queryByText('Alice private record')).not.toBeInTheDocument();
+});

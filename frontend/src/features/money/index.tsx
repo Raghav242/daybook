@@ -36,7 +36,7 @@ function currenciesOf(summary: BudgetSummary | undefined, preferred: string) {
 
 function useSummary(month: string, revision: number) {
   const load = useCallback((signal: AbortSignal) => api.budgetSummary(month, signal), [month]);
-  return useResource(load, revision);
+  return useResource(load, revision, 'summary:' + month);
 }
 
 function BudgetMeter({ line }: { line: CategoryLine }) {
@@ -124,7 +124,7 @@ export function TransactionsView({ revision, today, currency, month, onMonth, on
   const key = chosen.filter(id => offered.includes(id)).join(',');
   const categories = useMemo(() => key ? key.split(',') : [], [key]);
   const load = useCallback((signal: AbortSignal) => api.transactions(month, kind, offset, categories, signal), [month, kind, offset, categories]);
-  const page = useResource(load, revision + local);
+  const page = useResource(load, revision + local, ['transactions', month, kind, offset, key].join(':'));
   useEffect(() => { setOffset(0); }, [month, kind, key]);
   useEffect(() => { const data = page.data; if (data && offset > 0 && offset >= data.total) setOffset(Math.max(0, Math.floor((data.total - 1) / 25) * 25)); }, [page.data, offset]);
   function done(message?: string) { setEditing(undefined); setDeleting(undefined); setLocal(r => r + 1); onChanged(message); }
@@ -156,7 +156,7 @@ export function BudgetsView({ revision, today, currency, month, onMonth, onChang
   const [editing, setEditing] = useState<{ budget?: Budget }>();
   const [deleting, setDeleting] = useState<Budget>();
   const loadBudgets = useCallback((signal: AbortSignal) => api.budgets(signal), []);
-  const budgets = useResource(loadBudgets, revision + local);
+  const budgets = useResource(loadBudgets, revision + local, 'budgets');
   const summary = useSummary(month, revision + local);
   function done(message?: string) { setEditing(undefined); setDeleting(undefined); setLocal(r => r + 1); onChanged(message); }
   const lineFor = (b: Budget) => summary.data?.categories.find(l => l.budget_id === b.id);

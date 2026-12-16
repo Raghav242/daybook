@@ -173,7 +173,7 @@ export function InsightsView({ revision, today, currency, onMonth }: MoneyProps)
   const current = Number(today.slice(0, 4));
   const [year, setYear] = useState(current);
   const load = useCallback((signal: AbortSignal) => api.budgetYear(year, signal), [year]);
-  const summary = useResource(load, revision);
+  const summary = useResource(load, revision, 'year:' + year);
   const s = summary.data;
   const currencies = useMemo(() => (s?.currencies || []).map(c => c.currency).sort((a, b) => a === currency ? -1 : b === currency ? 1 : a.localeCompare(b)), [s, currency]);
   const [chosen, setChosen] = useState(currency);

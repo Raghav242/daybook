@@ -36,6 +36,14 @@ services:
       AUTH_RATE_WINDOW_SECONDS: ${AUTH_RATE_WINDOW_SECONDS:-300}
       BACKEND_BIND_ADDRESS: ${BACKEND_BIND_ADDRESS:?Set BACKEND_BIND_ADDRESS}
       BACKEND_PORT: ${BACKEND_PORT:?Set BACKEND_PORT}
+      # AI Insights: Ollama on the host machine by default; set GROQ_API_KEY to use Groq.
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     command:
       - sh
       - -c

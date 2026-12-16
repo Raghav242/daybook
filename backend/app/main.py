@@ -14,6 +14,8 @@ from starlette.exceptions import HTTPException
 from app.core import config
 from app.core.config import CORS_ORIGINS
 from app.core.errors import Conflict, Invalid, NotFound
+from app.modules.ai.providers import AiUnavailable
+from app.modules.ai.routes import router as ai
 from app.modules.auth.routes import router as auth
 from app.modules.auth.service import AuthError
 from app.modules.bills.routes import router as bills
@@ -53,6 +55,7 @@ for router in [
     categories,
     settings,
     dashboard,
+    ai,
 ]:
     app.include_router(router, prefix="/api")
 
@@ -80,6 +83,13 @@ async def conflict(request: Request, exc: Conflict):
 async def invalid(request: Request, exc: Invalid):
     return JSONResponse(
         status_code=422, content={"error": {"code": "validation", "message": str(exc)}}
+    )
+
+
+@app.exception_handler(AiUnavailable)
+async def ai_unavailable(request: Request, exc: AiUnavailable):
+    return JSONResponse(
+        status_code=503, content={"error": {"code": "ai_unavailable", "message": exc.message}}
     )
 
 

@@ -12,6 +12,8 @@ test('every page has a deep link and earlier addresses still work', () => {
   expect(parseRoute('#/calendar', all)).toBe('calendar');
   expect(parseRoute('#settings', all)).toBe('settings');
   expect(parseRoute('#nothing-here', all)).toBe('today');
+  expect(parseRoute('#ai', all)).toBe('ai');
+  expect(parseRoute('#library', all)).toBe('ai');
 });
 
 test('sections group pages into four tabs and skip disabled modules', () => {
@@ -24,5 +26,6 @@ test('sections group pages into four tabs and skip disabled modules', () => {
   expect(tabOf('groceries')).toBe('plan');
   expect(tabOf('settings')).toBeNull();
   expect(enabledRoute('transactions', ['tasks'])).toBe(false);
-  expect(enabledRoute('library', [])).toBe(true);
+  expect(enabledRoute('ai', [])).toBe(true);
+  expect(tabOf('ai')).toBe('ai');
 });

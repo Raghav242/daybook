@@ -79,6 +79,16 @@ true).
 - Unknown `/api/*` paths and other unknown paths return the API's JSON 404; there is no
   catch-all rewrite to the frontend (the app uses hash routes).
 
+## AI Insights (Groq)
+
+The hosted app answers AI Insights with Groq's free plan,, running `openai/gpt-oss-20b`. Local development uses Ollama with llama3 instead.
+
+1. Create a free API key at https://console.groq.com/keys.
+2. In Render → the web service → **Environment**, add `GROQ_API_KEY` as a secret. Saving redeploys the service.
+3. Open **AI Insights**: the status line should read "openai/gpt-oss-20b · hosted by Groq".
+
+Free-plan limits are shared by all users of the deployment (they apply per Groq organization). Daybook keeps usage low: insights are cached until a user's records change, checking status makes no request, and prompts are compacted to a year of figures. When a limit is reached, users see "Try again in N seconds" rather than an error. Users' figures are sent to Groq to answer; the AI page says so.
+
 ## Free-tier behavior
 
 - The service spins down after 15 minutes without traffic; the next request takes about a

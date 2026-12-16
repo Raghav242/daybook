@@ -14,6 +14,9 @@ x-api: &api
     AUTH_RATE_WINDOW_SECONDS: ${AUTH_RATE_WINDOW_SECONDS:-300}
     BACKEND_BIND_ADDRESS: ${BACKEND_BIND_ADDRESS:?Set BACKEND_BIND_ADDRESS}
     BACKEND_PORT: ${BACKEND_PORT:?Set BACKEND_PORT}
+    # AI Insights: hosted by Groq when GROQ_API_KEY is set.
+    GROQ_API_KEY: ${GROQ_API_KEY:-}
+    GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
 
 services:
   migrate:

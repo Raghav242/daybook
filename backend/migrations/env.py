@@ -3,6 +3,7 @@ from sqlalchemy import create_engine, pool
 
 from app.infrastructure.database import Base
 from app.infrastructure.migrations import migration_lock, migration_url
+from app.modules.ai.models import AiInsight  # noqa: F401
 from app.modules.auth.models import AuthRateLimit, AuthSession, User  # noqa: F401
 from app.modules.bills.models import Bill, BillSeries  # noqa: F401
 from app.modules.budget.models import Budget, Expense, Income  # noqa: F401

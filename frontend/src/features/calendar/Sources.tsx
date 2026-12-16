@@ -10,7 +10,7 @@ import { InfoTip } from '../../shared/ui/InfoTip';
 export function CalendarSources({ onChanged }: { onChanged: (message?: string) => void }) {
   const [retry, setRetry] = useState(0);
   const load = useCallback((signal: AbortSignal) => api.calendarSources(signal), []);
-  const { data, loading, error } = useResource(load, retry);
+  const { data, loading, error } = useResource(load, retry, 'calendar-sources');
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [pending, setPending] = useState('');

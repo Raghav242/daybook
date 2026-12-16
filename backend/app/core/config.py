@@ -59,3 +59,17 @@ AUTH_RATE_WINDOW_SECONDS = int(os.getenv("AUTH_RATE_WINDOW_SECONDS", "300"))
 AUTH_IP_RATE_LIMITS = os.getenv("AUTH_IP_RATE_LIMITS", "true").lower() == "true"
 # With per-IP limits off: a ceiling on anonymous sign-in sessions across all clients.
 AUTH_GLOBAL_SESSION_LIMIT = int(os.getenv("AUTH_GLOBAL_SESSION_LIMIT", "300"))
+
+# AI Insights. Two providers:
+# - "ollama": a local Ollama server running llama3; nothing leaves the machine. In Docker,
+#   point OLLAMA_URL at the host: http://host.docker.internal:11434
+# - "groq": Groq's hosted API running openai/gpt-oss-20b (needs GROQ_API_KEY); the user's
+#   figures are sent to Groq.
+# AI_PROVIDER defaults to groq when a key is set, otherwise ollama.
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3")
+OLLAMA_NUM_CTX = int(os.getenv("OLLAMA_NUM_CTX", "8192"))
+AI_PROVIDER = (os.getenv("AI_PROVIDER") or ("groq" if GROQ_API_KEY else "ollama")).lower()
+AI_TIMEOUT_SECONDS = float(os.getenv("AI_TIMEOUT_SECONDS", os.getenv("OLLAMA_TIMEOUT_SECONDS", "240")))

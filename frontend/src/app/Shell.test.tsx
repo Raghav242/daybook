@@ -17,8 +17,8 @@ test('phones get four labeled bottom tabs, section links and one Add button', ()
   narrow();
   shell('budgets');
   const tabs = within(screen.getByRole('navigation', {name: 'Main'})).getAllByRole('link');
-  expect(tabs.map(t => t.textContent)).toEqual(['Today', 'Plan', 'Money', 'Library']);
-  expect(tabs.map(t => t.getAttribute('href'))).toEqual(['#today', '#tasks', '#money', '#library']);
+  expect(tabs.map(t => t.textContent)).toEqual(['Today', 'Plan', 'Money', 'AI Insights']);
+  expect(tabs.map(t => t.getAttribute('href'))).toEqual(['#today', '#tasks', '#money', '#ai']);
   expect(screen.getByRole('link', {name: 'Money'})).toHaveAttribute('aria-current', 'page');
   const sections = within(screen.getByRole('navigation', {name: 'Money sections'})).getAllByRole('link');
   expect(sections.map(s => s.textContent)).toEqual(['Overview', 'Transactions', 'Insights', 'Budgets', 'Bills']);
@@ -29,7 +29,7 @@ test('phones get four labeled bottom tabs, section links and one Add button', ()
 test('tabs without any enabled page are hidden', () => {
   narrow();
   shell('today', ['tasks']);
-  expect(within(screen.getByRole('navigation', {name: 'Main'})).getAllByRole('link').map(t => t.textContent)).toEqual(['Today', 'Plan', 'Library']);
+  expect(within(screen.getByRole('navigation', {name: 'Main'})).getAllByRole('link').map(t => t.textContent)).toEqual(['Today', 'Plan', 'AI Insights']);
 });
 
 test('desktop uses a sidebar with sub-pages and a profile menu for settings and logout', async () => {
@@ -60,5 +60,5 @@ test('desktop shows sub-pages only for the active section; others expand on requ
   expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await userEvent.setup().click(toggle);
   expect(within(main).getByRole('button', {name: 'Hide Money pages'})).toHaveAttribute('aria-expanded', 'true');
-  expect(within(main).getAllByRole('link').map(l => l.textContent)).toEqual(['Today', 'Plan', 'Tasks', 'Calendar', 'Meals', 'Groceries', 'Money', 'Overview', 'Transactions', 'Insights', 'Budgets', 'Bills', 'Library']);
+  expect(within(main).getAllByRole('link').map(l => l.textContent)).toEqual(['Today', 'Plan', 'Tasks', 'Calendar', 'Meals', 'Groceries', 'Money', 'Overview', 'Transactions', 'Insights', 'Budgets', 'Bills', 'AI Insights']);
 });

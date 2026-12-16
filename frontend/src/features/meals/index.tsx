@@ -18,8 +18,8 @@ export default function MealsView({ revision, today, onChanged }: { revision: nu
   const [unselected, setUnselected] = useState<Set<string>>(new Set());
   const loadWeek = useCallback((signal: AbortSignal) => api.mealPlan(start, signal), [start]);
   const loadRecipes = useCallback((signal: AbortSignal) => api.recipes(0, signal), []);
-  const week = useResource(loadWeek, revision + local);
-  const recipes = useResource(loadRecipes, revision + local);
+  const week = useResource(loadWeek, revision + local, 'meals:' + start);
+  const recipes = useResource(loadRecipes, revision + local, 'recipes');
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(start, i)), [start]);
   const pending = (week.data || []).filter(e => !e.added_to_groceries);
   const selected = pending.filter(e => !unselected.has(e.id)).map(e => e.id);
