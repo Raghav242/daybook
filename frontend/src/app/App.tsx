@@ -116,7 +116,7 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
   const [pageAdd, setPageAdd] = useState<PageAdd>();
   async function logout() {
     if (busy) return;
-    if(status().state?.queue.length && !confirm('Unsynced changes will stay encrypted on this device. Enable offline access again after signing in to sync them. Sign out?'))return;
+    if(status().state?.queue.length && !confirm('Unsynced changes will stay encrypted on this device. They will sync after you sign in again. Sign out?'))return;
     setBusy(true); setMutationError('');
     try {await api.logout(); onLoggedOut();}
     catch (err) {

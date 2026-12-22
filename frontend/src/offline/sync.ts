@@ -11,6 +11,7 @@ let verified = false;
 let running = false;
 let message = '';
 let generation = 0;
+let lockVersion = 0;
 let wake = () => {};
 export function status() {
   return { state: vault?.state, verified, running, message };
@@ -34,6 +35,7 @@ export async function recover(pass: string) {
 }
 
 export function lock() {
+  lockVersion += 1;
   vault = undefined;
   verified = false;
   message = '';
@@ -43,9 +45,14 @@ export function lock() {
 }
 export async function unlock(id: string, user?: User) {
   if (vault || release) throw Error('Already unlocked.');
+  const version = lockVersion;
   await new Promise<void>((resolve, reject) => {
     navigator.locks
       .request('daybook:' + id, { ifAvailable: true }, (held) => {
+        if (version !== lockVersion) {
+          reject(Error('Account changed.'));
+          return;
+        }
         if (!held) {
           reject(Error('Close the other Daybook window first.'));
           return;

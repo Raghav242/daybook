@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { api, runSync } from '../shared/api/client';
 import type { User } from '../shared/api/contracts';
 import { discard, recover, status, unlock } from './sync';
@@ -82,7 +82,7 @@ export function Offline({ user, settings }: { user: User; settings: boolean }) {
   useEffect(() => {
     if (enabled) return runSync();
   }, [enabled]);
-  async function download() {
+  const download = useCallback(async () => {
     setNote('Saving this week and recent records…');
     try {
       setNote(
@@ -93,24 +93,32 @@ export function Offline({ user, settings }: { user: User; settings: boolean }) {
     } catch {
       setNote('Could not refresh. Check your connection.');
     }
-  }
+  }, []);
   const [legacy, setLegacy] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (settings && enabled) void hasLegacy(user.id).then(setLegacy, () => setLegacy(false));
   }, [settings, enabled, user.id]);
-  async function enable() {
+  const enable = useCallback(async () => {
     setBusy(true);
     try {
-      void navigator.storage?.persist?.().catch(() => false);
       await unlock(user.id, user);
+      void navigator.storage?.persist?.().catch(() => false);
       await download();
     } catch (e) {
       setNote((e as Error).message);
     } finally {
       setBusy(false);
     }
-  }
+  }, [download, user]);
+
+  const attempted = useRef(false);
+  useEffect(() => {
+    if (enabled || attempted.current || !navigator.locks || !window.isSecureContext) return;
+    attempted.current = true;
+    void enable();
+  }, [enable, enabled]);
+
   if (!settings) return null;
   if (!view.state)
     return (
@@ -122,7 +130,7 @@ export function Offline({ user, settings }: { user: User; settings: boolean }) {
         </p>
         {navigator.locks && window.isSecureContext ? (
           <button disabled={busy} className="button primary" onClick={enable}>
-            Enable offline access
+            Retry offline setup
           </button>
         ) : (
           <p>Offline access needs a secure browser with Web Locks.</p>

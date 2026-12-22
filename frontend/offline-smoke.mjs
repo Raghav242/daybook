@@ -1,4 +1,4 @@
-/* global process, fetch, navigator, console */
+/* global process, fetch, navigator, console, localStorage */
 import { chromium, expect } from '@playwright/test';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
@@ -40,12 +40,13 @@ try {
   page = await ctx.newPage();
   page.on('pageerror', (e) => console.error(e));
   page.setDefaultTimeout(7000);
-  await page.goto(base + '/#settings');
+  await page.goto(base);
   await page.getByText('Create an account', { exact: true }).click();
   await page.fill('#auth-username', 'offline-test');
   await page.fill('#auth-password', 'isolated-password');
   await page.click('.auth-submit');
-  await page.getByText('Enable offline access').waitFor();
+  await page.locator('#view-title').waitFor();
+  expect(await page.locator('.offline-card, .network-indicator').count()).toBe(0);
   const me = await (await ctx.request.get(base + '/api/auth/me')).json();
   const headers = { 'X-CSRF-Token': me.csrf_token };
   const prior = await (
@@ -54,8 +55,9 @@ try {
   expect(prior.name).toBe('Existing grocery');
   execFileSync(python, ['-m', 'alembic', 'upgrade', 'head'], options);
   expect(await (await ctx.request.get(base + '/api/groceries/' + prior.id)).json()).toEqual(prior);
-  await page.getByText('Enable offline access').click();
-  await page.getByText(/Recent views saved/).waitFor({ timeout: 25000 });
+  await page.waitForFunction(() => Boolean(localStorage.getItem('daybook.offline.device')));
+  await page.goto(base + '/#tasks');
+  await page.getByText('All clear.').waitFor();
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await ctx.setOffline(true);
   async function reopen() {
