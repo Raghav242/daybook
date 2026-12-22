@@ -1,3 +1,4 @@
+import { Connection } from '../offline/Offline';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { CalendarDays, ChevronDown, CircleUserRound, Coins, Plus, Sparkles, SquareCheckBig } from 'lucide-react';
 import type { FeatureModule, User } from '../shared/api/contracts';
@@ -65,9 +66,11 @@ export function Shell({ route, user, enabled, busy, onLogout, addButton, childre
           {children.length > 1 && <ul id={listId} className="nav-sub" hidden={!open}>{children.map(r => <li key={r}><a href={'#' + r} aria-current={route === r ? 'page' : undefined}>{routeTitles[r]}</a></li>)}</ul>}
         </li>;
       })}</ul></nav>
+      <Connection />
       <ProfileMenu user={user} busy={busy} onLogout={onLogout} active={route === 'settings'} placement="up" />
     </aside> : <header className="topbar">
       <Brand />
+      <Connection />
       <ProfileMenu user={user} busy={busy} onLogout={onLogout} active={route === 'settings'} placement="down" />
     </header>}
     <main id="main-content" tabIndex={-1} className={'content' + (route === 'today' ? ' content-today' : '')}>

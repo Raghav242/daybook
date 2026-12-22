@@ -15,8 +15,14 @@ export type Snapshot = {
   pages: Record<string, unknown>;
   queue: Change[];
   updated: number;
+  recovered?: boolean;
 };
-type Envelope = { salt: Uint8Array<ArrayBuffer>; iv: Uint8Array<ArrayBuffer>; ciphertext: ArrayBuffer };
+type Envelope = {
+  key?: CryptoKey;
+  salt?: Uint8Array<ArrayBuffer>;
+  iv: Uint8Array<ArrayBuffer>;
+  ciphertext: ArrayBuffer;
+};
 
 async function database() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -55,10 +61,15 @@ async function access(id: string, data?: Envelope, previous?: Envelope) {
 }
 
 const encoder = new TextEncoder();
-export async function openVault(id: string, pass: string, initial?: Snapshot) {
-  let saved = await access(id);
-  if (!saved && !initial) throw Error('No offline copy found.');
-  const salt = saved?.salt ?? crypto.getRandomValues(new Uint8Array(16));
+export async function hasLegacy(id: string) {
+  return !!(await access(id));
+}
+
+// Only old copies need the former secret. Never overwrite them during an upgrade.
+export async function recoverLegacy(id: string, pass: string): Promise<Change[]> {
+  const saved = await access(id);
+  if (!saved?.salt) throw Error('No previous copy found.');
+  const salt = saved.salt;
   const material = await crypto.subtle.importKey('raw', encoder.encode(pass), 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey(
     { name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' },
@@ -67,6 +78,23 @@ export async function openVault(id: string, pass: string, initial?: Snapshot) {
     false,
     ['encrypt', 'decrypt'],
   );
+  const clear = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: saved.iv, additionalData: encoder.encode(id) },
+    key,
+    saved.ciphertext,
+  );
+  const previous: Snapshot = JSON.parse(new TextDecoder().decode(clear));
+  if (previous.user.id !== id) throw Error('Wrong account.');
+  return previous.queue;
+}
+
+export async function openVault(id: string, initial?: Snapshot) {
+  const slot = 'device:' + id;
+  let saved = await access(slot);
+  if (!saved && !initial) throw Error('No offline copy found.');
+  const key =
+    saved?.key ??
+    (await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']));
   const additionalData = encoder.encode(id);
   let state: Snapshot;
   if (saved) {
@@ -85,7 +113,7 @@ export async function openVault(id: string, pass: string, initial?: Snapshot) {
       key,
       encoder.encode(JSON.stringify(next)),
     );
-    saved = await access(id, { salt, iv, ciphertext }, saved);
+    saved = await access(slot, { key, iv, ciphertext }, saved);
     state = next;
   }
   if (!saved) await persist(state);

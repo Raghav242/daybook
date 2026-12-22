@@ -1,76 +1,50 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { api, runSync } from '../shared/api/client';
 import type { User } from '../shared/api/contracts';
-import { discard, lock, status, unlock } from './sync';
+import { discard, recover, status, unlock } from './sync';
 import { addDays, todayIn, weekStart } from '../shared/domain';
 
-export function Unlock({
-  id,
-  onOpen,
-  onSkip,
-}: {
-  id: string;
-  onOpen: (user: User) => void;
-  onSkip: () => void;
-}) {
-  return (
-    <main className="auth-shell">
-      <section className="offline-card">
-        <h1 className="page-title">Open Daybook</h1>
-        <p>Unlock your saved copy while Daybook connects.</p>
-        <Passphrase id={id} onOpen={onOpen} />
-        <button className="text-button" onClick={onSkip}>
-          Use online sign-in instead
-        </button>
-      </section>
-    </main>
-  );
-}
+import { hasLegacy } from './storage';
+import { Wifi, WifiOff } from 'lucide-react';
 
-function Passphrase({ id, user, onOpen }: { id: string; user?: User; onOpen: (user: User) => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const pass = String(data.get('pass'));
-    if (user && pass !== data.get('repeat')) {
-      setError('The passphrases differ.');
-      return;
+export function Connection() {
+  const [label, setLabel] = useState(navigator.onLine ? '' : 'Offline');
+  const disconnected = useRef(!navigator.onLine);
+  useEffect(() => {
+    let timer: number | undefined;
+    function offline() {
+      window.clearTimeout(timer);
+      disconnected.current = true;
+      setLabel('Offline');
     }
-    setBusy(true);
-    setError('');
-    try {
-      if (user) void navigator.storage?.persist?.().catch(() => false);
-      onOpen(await unlock(id, pass, user));
-    } catch (err) {
-      setError(
-        err instanceof DOMException
-          ? 'Could not open the offline copy. Check your passphrase and device storage.'
-          : (err as Error).message,
-      );
-    } finally {
-      setBusy(false);
+    function update() {
+      const view = status();
+      if (!navigator.onLine || (view.state && !view.verified && !view.running && view.message))
+        return offline();
+      if (disconnected.current && (!view.state || view.verified)) {
+        disconnected.current = false;
+        setLabel('Connected');
+        timer = window.setTimeout(() => setLabel(''), 2500);
+      }
     }
-  }
-  return (
-    <form onSubmit={submit}>
-      <label>
-        Offline passphrase
-        <input name="pass" type="password" required minLength={10} autoComplete="off" />
-      </label>
-      {user && (
-        <label>
-          Repeat passphrase
-          <input name="repeat" type="password" required minLength={10} autoComplete="off" />
-        </label>
-      )}
-      {error && <p role="alert">{error}</p>}
-      <button className="button primary" disabled={busy}>
-        {busy ? 'Opening…' : user ? 'Enable or unlock' : 'Unlock'}
-      </button>
-    </form>
-  );
+    window.addEventListener('offline', offline);
+    window.addEventListener('online', update);
+    window.addEventListener('offline-status', update);
+    update();
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('offline', offline);
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline-status', update);
+    };
+  }, []);
+  const Icon = label === 'Offline' ? WifiOff : Wifi;
+  return label ? (
+    <span role="status" className="network-indicator">
+      <Icon size={16} aria-hidden="true" />
+      {label}
+    </span>
+  ) : null;
 }
 
 async function prepare() {
@@ -120,22 +94,42 @@ export function Offline({ user, settings }: { user: User; settings: boolean }) {
       setNote('Could not refresh. Check your connection.');
     }
   }
+  const [legacy, setLegacy] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (settings && enabled) void hasLegacy(user.id).then(setLegacy, () => setLegacy(false));
+  }, [settings, enabled, user.id]);
+  async function enable() {
+    setBusy(true);
+    try {
+      void navigator.storage?.persist?.().catch(() => false);
+      await unlock(user.id, user);
+      await download();
+    } catch (e) {
+      setNote((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!settings) return null;
   if (!view.state)
-    return settings ? (
+    return (
       <section className="offline-card">
         <h2>Offline access</h2>
         <p>
-          On a personal device, use a separate passphrase of at least 10 characters. Keep it safe. Losing it
-          or clearing site data can permanently lose unsynced changes. If you already have a copy, enter its
-          existing passphrase twice.
+          Use this on a personal device. Anyone with access to this browser can open saved records until you
+          sign out.
         </p>
         {navigator.locks && window.isSecureContext ? (
-          <Passphrase user={user} id={user.id} onOpen={() => void download()} />
+          <button disabled={busy} className="button primary" onClick={enable}>
+            Enable offline access
+          </button>
         ) : (
           <p>Offline access needs a secure browser with Web Locks.</p>
         )}
+        {note && <p>{note}</p>}
       </section>
-    ) : null;
+    );
   const { queue, updated } = view.state;
   const problems = queue.filter((c) => c.problem);
   return (
@@ -147,7 +141,7 @@ export function Offline({ user, settings }: { user: User; settings: boolean }) {
             : view.running
               ? 'Connecting…'
               : view.verified
-                ? 'Changes synced'
+                ? 'Offline access enabled'
                 : 'Using saved copy'}
         </span>
         <button
@@ -221,15 +215,34 @@ export function Offline({ user, settings }: { user: User; settings: boolean }) {
           <button className="text-button" onClick={() => void download()}>
             Refresh offline data
           </button>
-          <button
-            className="text-button"
-            onClick={() => {
-              lock();
-              location.reload();
-            }}
-          >
-            Lock offline copy
-          </button>
+          {legacy && !view.state.recovered && (
+            <details>
+              <summary>Recover unsynced changes from the previous version</summary>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget;
+                  setBusy(true);
+                  try {
+                    await recover(String(new FormData(form).get('previous')));
+                    setNote('Previous queue recovered.');
+                  } catch {
+                    setNote('Could not recover the previous copy. Check the old passphrase.');
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                <label>
+                  Previous passphrase
+                  <input type="password" name="previous" autoComplete="off" required />
+                </label>
+                <button className="button secondary" disabled={busy}>
+                  Recover changes
+                </button>
+              </form>
+            </details>
+          )}
         </>
       )}
     </section>

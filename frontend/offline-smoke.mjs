@@ -45,7 +45,7 @@ try {
   await page.fill('#auth-username', 'offline-test');
   await page.fill('#auth-password', 'isolated-password');
   await page.click('.auth-submit');
-  await page.locator('[name=pass]').waitFor();
+  await page.getByText('Enable offline access').waitFor();
   const me = await (await ctx.request.get(base + '/api/auth/me')).json();
   const headers = { 'X-CSRF-Token': me.csrf_token };
   const prior = await (
@@ -54,23 +54,20 @@ try {
   expect(prior.name).toBe('Existing grocery');
   execFileSync(python, ['-m', 'alembic', 'upgrade', 'head'], options);
   expect(await (await ctx.request.get(base + '/api/groceries/' + prior.id)).json()).toEqual(prior);
-  const pass = 'test device secret';
-  await page.fill('[name=pass]', pass);
-  await page.fill('[name=repeat]', pass);
-  await page.getByText('Enable or unlock').click();
+  await page.getByText('Enable offline access').click();
   await page.getByText(/Recent views saved/).waitFor({ timeout: 25000 });
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await ctx.setOffline(true);
   async function reopen() {
     await page.goto(base + '/#tasks');
     await page.reload();
-    await page.fill('[name=pass]', pass);
-    await page.getByText('Unlock', { exact: true }).click();
+    await page.locator('.topbar .network-indicator').filter({ hasText: 'Offline' }).waitFor();
   }
   await reopen();
   await page.click('.add-button');
   await page.fill('[name=title]', 'Offline task');
   await page.click('.dialog-actions .primary');
+  await page.goto(base + '/#settings');
   await page.getByText(/1 pending/).waitFor();
   await page.close();
   page = await ctx.newPage();
@@ -78,12 +75,18 @@ try {
   await reopen();
   await page.getByText('Offline task', { exact: true }).waitFor();
   await ctx.setOffline(false);
-  await page.getByText('Changes synced').waitFor();
+  await page.getByText('Connected', { exact: true }).waitFor();
+  await page.locator('.network-indicator').waitFor({ state: 'detached' });
+  expect(await page.locator('.offline-card').count()).toBe(0);
+  await page.goto(base + '/#settings');
+  await page.getByText('Offline access enabled').waitFor();
   const result = await (await ctx.request.get(base + '/api/tasks')).json();
   expect(result.total).toBe(1);
   expect(result.items[0].title).toBe('Offline task');
   await ctx.setOffline(true);
+  await page.goto(base + '/#tasks');
   await page.getByLabel('Mark Offline task complete').click();
+  await page.goto(base + '/#settings');
   await page.getByText(/1 pending/).waitFor();
   const taskPath = base + '/api/tasks/' + result.items[0].id;
   const edit = await ctx.request.put(taskPath, { headers, data: { title: 'Edited elsewhere' } });
@@ -96,13 +99,15 @@ try {
   page.on('dialog', (d) => d.accept());
   await page.getByText(/Review tasks/).click();
   await page.getByText('Discard local change').click();
-  await page.getByText('Changes synced').waitFor();
+  await page.getByText('Offline access enabled').waitFor();
+  await page.goto(base + '/#tasks');
   await page.getByText('Edited elsewhere', { exact: true }).waitFor();
   await ctx.setOffline(true);
   await page.getByLabel('Mark Edited elsewhere complete').click();
+  await page.goto(base + '/#settings');
   await page.getByText(/1 pending/).waitFor();
   await ctx.setOffline(false);
-  await page.getByText('Changes synced').waitFor();
+  await page.getByText('Offline access enabled').waitFor();
   expect((await (await ctx.request.get(taskPath)).json()).completed).toBe(true);
   console.log('Upgrade, offline reopen, replay, edit and conflict review passed');
 } catch (e) {

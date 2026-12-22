@@ -1,10 +1,10 @@
-import {offlineRequest,startSync,lock} from '../../offline/sync';
+import {offlineRequest,startSync,lock,preferred} from '../../offline/sync';
 import type { AiStatus, AuthSession, ChatMessage, InsightState, Bill, Budget, BudgetInput, BudgetSummary, CalendarSource, Category, CategoryScope, Dashboard, DashboardDay, Expense, ExpenseInput, GroceryAdditionItem, GroceryAdditionResult, GroceryPreview, Income, IncomeInput, MealPlanEntry, MealPlanInput, Module, Page, PayInput, Recipe, RecipeInput, RecordInput, Records, RepeatingModule, Series, SeriesInputs, Settings, SyncResult, Transaction, TransactionKind, YearSummary } from './contracts';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 let csrfToken = '';
 let authEpoch = 0;
-export function clearSession() { lock(); csrfToken = ''; authEpoch++; }
+export function clearSession() { try {localStorage.removeItem(preferred);} catch { /* Storage disabled */ } lock(); csrfToken = ''; authEpoch++; }
 export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }

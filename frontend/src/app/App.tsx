@@ -1,5 +1,5 @@
-import { Offline, Unlock } from '../offline/Offline';
-import { preferred, status } from '../offline/sync';
+import { Offline } from '../offline/Offline';
+import { preferred, status, unlock } from '../offline/sync';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, clearSession } from '../shared/api/client';
 import type { Bill, Module, RecordItem, User } from '../shared/api/contracts';
@@ -27,9 +27,15 @@ import { enabledRoute, parseRoute, routeModule, routeTitles, type Route } from '
 import { AddButton, Shell } from './Shell';
 
 export default function App() {
-  const [device,setDevice]=useState(()=>{try{return localStorage.getItem(preferred);}catch{return null;}});
-  const [local,setLocal]=useState<User|null>(null);
-  if(device&&!local)return <Unlock id={device} onOpen={setLocal} onSkip={()=>setDevice(null)}/>;
+  const [device]=useState(()=>{try{return localStorage.getItem(preferred);}catch{return null;}});
+  const [local,setLocal]=useState<User|null|undefined>(device?undefined:null);
+  const opening=useRef<Promise<User>|null>(null);
+  useEffect(()=>{
+    if(!device)return;
+    opening.current??=unlock(device);
+    opening.current.then(setLocal,()=>setLocal(null));
+  },[device]);
+  if(local===undefined)return null;
   return <Session initial={local}/>;
 }
 
@@ -110,7 +116,7 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
   const [pageAdd, setPageAdd] = useState<PageAdd>();
   async function logout() {
     if (busy) return;
-    if(status().state?.queue.length && !confirm('Unsynced changes will stay encrypted on this device. Unlock again to sync them. Sign out?'))return;
+    if(status().state?.queue.length && !confirm('Unsynced changes will stay encrypted on this device. Enable offline access again after signing in to sync them. Sign out?'))return;
     setBusy(true); setMutationError('');
     try {await api.logout(); onLoggedOut();}
     catch (err) {

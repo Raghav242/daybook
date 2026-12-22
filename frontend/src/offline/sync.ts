@@ -1,10 +1,10 @@
 import type { User } from '../shared/api/contracts';
-import { openVault, type Change, type Row } from './storage';
+import { openVault, recoverLegacy, type Change, type Row } from './storage';
 import { localRow, original, project, recordPath } from './project';
 
 type Remote = <T>(path: string, init?: RequestInit) => Promise<T>;
 type Vault = Awaited<ReturnType<typeof openVault>>;
-export const preferred = 'daybook.offline.account';
+export const preferred = 'daybook.offline.device';
 let vault: Vault | undefined;
 let release: (() => void) | undefined;
 let verified = false;
@@ -19,6 +19,20 @@ export function notify(refresh = false) {
   window.dispatchEvent(new Event('offline-status'));
   if (refresh) window.dispatchEvent(new Event('offline-refresh'));
 }
+export async function recover(pass: string) {
+  const v = vault;
+  if (!v) return;
+  const changes = await recoverLegacy(v.state.user.id, pass);
+  await v.change((state) => {
+    check(v);
+    if (state.recovered) return;
+    state.queue.push(...changes);
+    state.recovered = true;
+  });
+  notify(true);
+  wake();
+}
+
 export function lock() {
   vault = undefined;
   verified = false;
@@ -27,7 +41,7 @@ export function lock() {
   release?.();
   release = undefined;
 }
-export async function unlock(id: string, pass: string, user?: User) {
+export async function unlock(id: string, user?: User) {
   if (vault || release) throw Error('Already unlocked.');
   await new Promise<void>((resolve, reject) => {
     navigator.locks
@@ -45,7 +59,7 @@ export async function unlock(id: string, pass: string, user?: User) {
   });
   const handle = release;
   try {
-    const next = await openVault(id, pass, user ? { user, pages: {}, queue: [], updated: 0 } : undefined);
+    const next = await openVault(id, user ? { user, pages: {}, queue: [], updated: 0 } : undefined);
     if (handle !== release) throw Error('Account changed.');
     localStorage.setItem(preferred, id);
     vault = next;
@@ -232,10 +246,8 @@ export function startSync(me: () => Promise<{ user: User }>, remote: Remote) {
     } catch (e) {
       if (v === vault) {
         verified = false;
-        message =
-          code(e) === 401
-            ? 'Session expired. Reload, use online sign-in and unlock again in Settings.'
-            : 'Waiting for the server. Saved changes will retry.';
+        if (code(e) === 401) window.dispatchEvent(new Event('daybook:session-expired'));
+        else message = 'Waiting for the server. Saved changes will retry.';
       }
     } finally {
       if (v === vault) {
