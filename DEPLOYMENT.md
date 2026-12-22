@@ -111,3 +111,9 @@ python scripts/smoke_production.py http://127.0.0.1:10000 https://daybook.local.
 ```
 
 See [.env.render.example](.env.render.example) for every variable.
+
+## Offline rollout
+
+Use the existing combined Render deployment and keep the same hostname. No extra worker service, paid provider or new environment variable is required. Before deploying, take a database backup and confirm it can be restored. Migration 0008 creates only the offline_receipts table. The server commits a change and its per-account replay receipt together. Keep these receipts during application rollbacks so clients can safely retry requests after a lost response. Do not downgrade or truncate this table while clients may have queued changes.
+
+After deployment, check that /sw.js and /manifest.webmanifest return the built files. Open Settings online, enable offline access and wait for the initial save. Try reopening in airplane mode, recording a test task and reconnecting. Confirm the task appears once on another device. The worker caches only the built frontend assets. API responses and credentials never enter the service worker cache.

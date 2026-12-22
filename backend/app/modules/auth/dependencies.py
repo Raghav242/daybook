@@ -22,6 +22,9 @@ def require_csrf(request: Request, service: AuthService = Depends(get_auth_servi
 
 def current_user(request: Request, service: AuthService = Depends(get_auth_service)):
     user = service.current_user(request.cookies.get(config.SESSION_COOKIE_NAME))
+    owner = request.headers.get("x-daybook-owner")
+    if owner and owner != str(user.id):
+        raise AuthError(401, "account_changed", "Please sign in again.")
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
         require_csrf(request, service)
     return user

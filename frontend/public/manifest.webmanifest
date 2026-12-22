@@ -1,0 +1,22 @@
+{
+  "name": "Daybook",
+  "short_name": "Daybook",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#FAF8F4",
+  "background_color": "#FAF8F4",
+  "icons": [
+    {
+      "src": "/assets/daybook-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/daybook-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

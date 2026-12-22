@@ -1,14 +1,21 @@
+import {offlineRequest,startSync,lock} from '../../offline/sync';
 import type { AiStatus, AuthSession, ChatMessage, InsightState, Bill, Budget, BudgetInput, BudgetSummary, CalendarSource, Category, CategoryScope, Dashboard, DashboardDay, Expense, ExpenseInput, GroceryAdditionItem, GroceryAdditionResult, GroceryPreview, Income, IncomeInput, MealPlanEntry, MealPlanInput, Module, Page, PayInput, Recipe, RecipeInput, RecordInput, Records, RepeatingModule, Series, SeriesInputs, Settings, SyncResult, Transaction, TransactionKind, YearSummary } from './contracts';
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
 let csrfToken = '';
 let authEpoch = 0;
-export function clearSession() { csrfToken = ''; authEpoch++; }
+export function clearSession() { lock(); csrfToken = ''; authEpoch++; }
 export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+function request<T>(path:string,init?:RequestInit){
+  return offlineRequest<T>(remote,path,init);
+}
+export function runSync(){
+  return startSync(()=>api.me(AbortSignal.timeout(90000)),remote);
+}
+async function remote<T>(path: string, init?: RequestInit): Promise<T> {
   const epoch = authEpoch;
   const headers = new Headers(init?.headers);
   headers.set('Content-Type', 'application/json');

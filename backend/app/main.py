@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException
 
+from app import offline
 from app.core import config
 from app.core.config import CORS_ORIGINS
 from app.core.errors import Conflict, Invalid, NotFound
@@ -36,13 +37,14 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
     allow_methods=["GET", "POST", "PUT", "DELETE"],
-    allow_headers=["Content-Type", "X-CSRF-Token"],
+    allow_headers=["Content-Type", "X-CSRF-Token", "X-Daybook-Owner"],
     allow_credentials=True,
 )
 app.include_router(auth, prefix="/api")
 # Root auth endpoints are available for clients following the /auth contract.
 app.include_router(auth, include_in_schema=False)
 for router in [
+    offline.router,
     tasks,
     task_series,
     calendar,
@@ -124,7 +126,7 @@ async def cache_policy(request: Request, call_next):
 def mount_frontend(dist):
     """Serve the built single-page app from the API's origin.
 
-    Only "/" (the entry page) and "/assets/*" are served. The app uses hash
+    The entry page, worker, manifest and assets are served. The app uses hash
     routes, so no catch-all is needed, and unknown /api paths stay API 404s.
     """
     root = Path(dist)
@@ -141,6 +143,11 @@ def mount_frontend(dist):
     async def frontend_index(request: Request):
         # StaticFiles adds ETag/Last-Modified and answers conditional requests with 304.
         return files.file_response(index, os.stat(index), request.scope)
+
+    @app.get("/sw.js", include_in_schema=False)
+    @app.get("/manifest.webmanifest", include_in_schema=False)
+    async def pwa(request: Request):
+        return await files.get_response(request.url.path.lstrip("/"), request.scope)
 
     app.mount("/assets", StaticFiles(directory=root / "assets"), name="assets")
 

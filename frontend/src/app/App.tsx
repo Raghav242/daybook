@@ -1,3 +1,5 @@
+import { Offline, Unlock } from '../offline/Offline';
+import { preferred, status } from '../offline/sync';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, clearSession } from '../shared/api/client';
 import type { Bill, Module, RecordItem, User } from '../shared/api/contracts';
@@ -25,8 +27,15 @@ import { enabledRoute, parseRoute, routeModule, routeTitles, type Route } from '
 import { AddButton, Shell } from './Shell';
 
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [device,setDevice]=useState(()=>{try{return localStorage.getItem(preferred);}catch{return null;}});
+  const [local,setLocal]=useState<User|null>(null);
+  if(device&&!local)return <Unlock id={device} onOpen={setLocal} onSkip={()=>setDevice(null)}/>;
+  return <Session initial={local}/>;
+}
+
+function Session({initial}:{initial:User|null}) {
+  const [user, setUser] = useState<User | null>(initial);
+  const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
@@ -34,6 +43,7 @@ export default function App() {
   const sessionVersion = useRef(0);
   const [tabId] = useState(() => crypto.randomUUID());
   useEffect(() => {
+    if(initial && !checking)return;
     const controller = new AbortController();
     const version = sessionVersion.current;
     api.me(controller.signal).then(session => {
@@ -45,9 +55,9 @@ export default function App() {
       }
     }).finally(() => {if (!controller.signal.aborted && version === sessionVersion.current) setLoading(false);});
     return () => controller.abort();
-  }, [checking]);
+  }, [checking,initial]);
   useEffect(() => {
-    const expired = () => {sessionVersion.current++; clearResourceCache(); setUser(null); setLoading(false); setRevision(r => r + 1); setMessage('Your session has ended. Sign in again to continue.');};
+    const expired = () => {clearSession(); sessionVersion.current++; clearResourceCache(); setUser(null); setLoading(false); setRevision(r => r + 1); setMessage('Your session has ended. Sign in again to continue.');};
     window.addEventListener('daybook:session-expired', expired);
     const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('daybook-account');
     const recheck = () => {sessionVersion.current++; clearSession(); clearResourceCache(); setUser(null); setLoading(true); setRevision(r => r + 1); setChecking(r => r + 1);};
@@ -58,6 +68,7 @@ export default function App() {
     // window focus too; guest drafts and errors are preserved because guests are not checked.
     const focused = (event: FocusEvent) => {
       if (event.target instanceof Node || !user) return;
+      if (status().state) { window.dispatchEvent(new Event('offline-retry')); return; }
       const version = sessionVersion.current;
       api.me().then(session => { if (version === sessionVersion.current && session.user.id !== user.id) recheck(); })
         .catch(err => { if (version === sessionVersion.current && err instanceof ApiError && err.status === 401) expired(); });
@@ -99,6 +110,7 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
   const [pageAdd, setPageAdd] = useState<PageAdd>();
   async function logout() {
     if (busy) return;
+    if(status().state?.queue.length && !confirm('Unsynced changes will stay encrypted on this device. Unlock again to sync them. Sign out?'))return;
     setBusy(true); setMutationError('');
     try {await api.logout(); onLoggedOut();}
     catch (err) {
@@ -122,9 +134,10 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
   useEffect(() => {
     const refresh = () => setRevision(r => r + 1);
     const visible = () => { if (document.visibilityState === 'visible') refresh(); };
+    window.addEventListener('offline-refresh',refresh);
     const timer = setInterval(refresh, 60000);
     document.addEventListener('visibilitychange', visible);
-    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
+    return () => { clearInterval(timer); window.removeEventListener('offline-refresh',refresh); document.removeEventListener('visibilitychange', visible); };
   }, []);
   const enabled = settings?.enabled_modules || [];
   const syncOn = enabled.includes('calendar') || enabled.includes('tasks');
@@ -178,6 +191,7 @@ function PrivateApp({user, onLoggedOut}: {user: User; onLoggedOut: () => void}) 
   const routeOff = settings && !enabledRoute(route, enabled);
   return <CategoriesProvider revision={revision}><PageAddContext.Provider value={setPageAdd}>
     <Shell route={route} user={user} enabled={enabled} busy={busy} onLogout={logout} addButton={addButton}>
+      <Offline user={user} settings={route==='settings'}/>
       {notice && <p className="toast" role="status"><span>{notice}</span><button className="icon-button" aria-label="Dismiss" onClick={() => setNotice('')}>×</button></p>}
       {mutationError && !deleting && <p className="error" role="alert">{mutationError}</p>}
       {settingsResource.error && <div className="error" role="alert">{settingsResource.error}<button className="text-button" onClick={() => setRevision(r => r + 1)}>Try again</button></div>}

@@ -13,6 +13,20 @@ The app has four sections:
 
 A single **Add** action creates any record from anywhere. The app works on phones and desktops.
 
+## Offline access on a personal device
+
+Open the production site online in Chrome, sign in and open **Settings → Offline access**. Choose a separate passphrase of at least 10 characters and wait for **Recent views saved**. Use Chrome’s install option or keep using the existing home screen icon for the same site. The production build serves a versioned app shell over HTTPS. Keep the same origin and browser profile to access your local copy. Close all Daybook windows to finish installing an app update.
+
+- **Startup**. Unlock the saved copy locally. The app checks your server session in the background. The passphrase protects the encrypted IndexedDB copy only. It doesn't sign you out of an active online session. Use the device screen lock and sign out online on shared devices.
+- **Coverage**. Setup saves the current week, recent lists, current month transactions, categories, settings and summaries. Visiting additional pages online saves their results. Up to 160 query results are retained. Use **Refresh offline data** before a trip. Totals and summaries reflect their last server response.
+- **Editing**. Tasks, calendar entries, groceries, bills and recorded payments, expenses, income, budgets, recipes and planned meals queue locally. Sync a new recipe before scheduling it. Creating or changing a repeating series, account and category management, calendar imports, grocery generation and AI need the server.
+- **Sync**. Keep one unlocked Daybook tab open. The app retries on reconnect, on reopen after unlocking, and while open. If your session expires, use online sign-in and unlock the saved copy again via Settings. Conflicts keep your proposed change available for review. Copy any details to keep before choosing **Discard local change**, then edit the latest version.
+- **Recovery**. Wait for **Changes synced** before clearing site data or changing devices. Protect the passphrase. Unsynced changes can be lost if the device, browser storage or passphrase is lost. The browser may decline the persistent storage request.
+
+### Offline verification
+
+Run `npm run build` and `node offline-smoke.mjs` in `frontend` with Chrome installed. Set `DAYBOOK_PYTHON` to a Python executable with the backend dependencies if the default Windows project virtual environment is unavailable. The test starts a local service with a temporary SQLite database, upgrades a populated schema, and exercises offline writes and synchronization. No production credentials are required.
+
 ## AI Insights
 
 The AI Insights page writes daily insights on your spending and answers questions in a chat, such as "how much did I spend on groceries this month?", "which month had my highest transport spending?" or "where can I cut back to save?". It also knows your tasks, events, meals and grocery list.

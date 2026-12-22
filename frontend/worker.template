@@ -1,0 +1,18 @@
+const version = 'daybook-shell-__VERSION__';
+const files = __FILES__;
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(version).then(cache => cache.addAll(files.map(url => new Request(url, {cache: 'reload'})))));
+});
+// Let open windows finish using their original bundle before retiring it.
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  for (const key of await caches.keys()) {
+    if (key.startsWith('daybook-shell-') && key !== version) await caches.delete(key);
+  }
+  await self.clients.claim();
+})()));
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
+  const path = url.pathname === '/index.html' ? '/' : url.pathname;
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin || !files.includes(path)) return;
+  event.respondWith(caches.open(version).then(cache => cache.match(path)).then(hit => hit || fetch(event.request)));
+});
